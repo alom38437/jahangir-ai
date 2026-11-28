@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>Jahangir AI – BTC Predictor</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#111f31;--muted:#9fb0c5;--line:#26384e;--green:#20c997;--red:#ff6174;--yellow:#f6c453}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#07111f,#0b1828);color:#f5f8fc;font:16px system-ui,Arial,sans-serif}
+header{padding:22px 18px 16px;background:#050b13;border-bottom:1px solid var(--line)}
+h1{font-size:24px;margin:0}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{padding:16px;max-width:650px;margin:auto}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.muted{color:var(--muted)}.small{font-size:12px}
+.price{font-size:30px;font-weight:800;letter-spacing:-1px;margin:8px 0}
+.signal{font-size:27px;font-weight:900;padding:10px 14px;border-radius:12px;text-align:center;background:#253247}
+.up{color:var(--green);background:#10382f}.down{color:var(--red);background:#421d2a}.wait{color:var(--yellow);background:#42371b}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#0a1625;padding:12px;border-radius:12px}.metric b{display:block;font-size:18px;margin-top:5px}
+button{width:100%;border:0;border-radius:12px;padding:14px;background:#246bdb;color:white;font-weight:800;font-size:16px}
+table{width:100%;border-collapse:collapse}td{padding:9px 2px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-weight:700}
+.note{font-size:12px;line-height:1.5;color:var(--muted)}.status{font-size:12px;color:var(--muted)}footer{text-align:center;padding:8px 16px 28px;color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+<header><h1>⚡ Jahangir AI</h1><p>BTCUSDT • 5-Minute UP / DOWN Predictor</p></header>
+<main>
+ <section class="card">
+  <div class="row"><span class="muted">BTC / USDT LIVE PRICE</span><span id="status" class="status">डेटा लोड हो रहा है…</span></div>
+  <div id="price" class="price">—</div>
+  <div class="row small"><span>5 मिनट कैंडल विश्लेषण</span><span id="updated">—</span></div>
+ </section>
+ <section class="card">
+  <div class="muted small">AI SIGNAL (तकनीकी इंडिकेटर आधारित)</div>
+  <div id="signal" class="signal wait" style="margin-top:10px">WAIT</div>
+  <p id="reason" class="small muted" style="margin-bottom:0">लाइव डेटा का इंतज़ार…</p>
+ </section>
+ <section class="card">
+  <div class="grid">
+   <div class="metric"><span class="muted small">EMA 9</span><b id="ema9">—</b></div>
+   <div class="metric"><span class="muted small">EMA 21</span><b id="ema21">—</b></div>
+   <div class="metric"><span class="muted small">RSI 14</span><b id="rsi">—</b></div>
+   <div class="metric"><span class="muted small">MACD</span><b id="macd">—</b></div>
+  </div>
+ </section>
+ <section class="card">
+  <h3 style="margin:0 0 8px">Demo Levels (अनुमानित)</h3>
+  <table>
+   <tr><td>Entry Reference</td><td id="entry">—</td></tr>
+   <tr><td>Target Reference</td><td id="target">—</td></tr>
+   <tr><td>Stop-Loss Reference</td><td id="sl">—</td></tr>
+   <tr><td>Signal Strength</td><td id="strength">—</td></tr>
+  </table>
+  <p class="note">Target/Stop-Loss केवल ATR-आधारित उदाहरण हैं, गारंटी या ट्रेड ऑर्डर नहीं।</p>
+ </section>
+ <button id="refresh">अभी अपडेट करें</button>
+ <p class="note">डेटा स्रोत: OKX public market candles. ऐप लगभग हर 30 सेकंड में अपडेट करता है। नेटवर्क/API उपलब्ध न होने पर डेटा नहीं दिखेगा।</p>
+ <p class="note"><b>जोखिम चेतावनी:</b> 5-मिनट की दिशा निश्चित रूप से बताने वाला कोई ऐप नहीं है। यह तकनीकी संकेत है, वित्तीय सलाह नहीं। पहले Demo में जाँचें; उधार या आवश्यक पैसे से ट्रेड न करें।</p>
+</main>
+<footer>Jahangir AI • Demo Predictor • No automatic trading</footer>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function ema(a,p){let k=2/(p+1),v=a[0];for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);return v}
+function rsi(a,p=14){let gains=0,loss=0;for(let i=a.length-p;i<a.length;i++){let d=a[i]-a[i-1];if(d>0)gains+=d;else loss-=d}if(loss===0)return 100;let rs=(gains/p)/(loss/p);return 100-100/(1+rs)}
+function macd(a){let fast=[],slow=[];for(let i=0;i<a.length;i++){fast.push(ema(a.slice(0,i+1),12));slow.push(ema(a.slice(0,i+1),26))}let line=fast.map((v,i)=>v-slow[i]);return {line:line.at(-1),sig:ema(line.slice(-9),9)}}
+async function load(){
+ $('status').textContent='डेटा लोड हो रहा है…';
+ try{
+  const url='https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=5m&limit=100';
+  const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('API HTTP '+res.status);
+  const j=await res.json();if(j.code!=='0'||!j.data?.length)throw new Error(j.msg||'डेटा उपलब्ध नहीं');
+  const candles=j.data.slice().reverse(), closes=candles.map(c=>+c[4]), highs=candles.map(c=>+c[2]), lows=candles.map(c=>+c[3]);
+  const last=closes.at(-1),e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes),m=macd(closes);
+  let tr=[];for(let i=1;i<candles.length;i++){let prev=closes[i-1];tr.push(Math.max(highs[i]-lows[i],Math.abs(highs[i]-prev),Math.abs(lows[i]-prev)))}
+  let atr=tr.slice(-14).reduce((a,b)=>a+b,0)/14;
+  const bull=e9>e21&&rv>55&&m.line>m.sig, bear=e9<e21&&rv<45&&m.line<m.sig;
+  const score=(e9>e21?1:-1)+(rv>55?1:rv<45?-1:0)+(m.line>m.sig?1:-1);
+  let dir=bull?'UP':bear?'DOWN':'WAIT',cls=bull?'up':bear?'down':'wait';
+  $('price').textContent='$'+fmt(last);$('signal').textContent=dir;$('signal').className='signal '+cls;
+  $('reason').textContent=bull?'EMA, RSI और MACD तीनों UP की पुष्टि कर रहे हैं।':bear?'EMA, RSI और MACD तीनों DOWN की पुष्टि कर रहे हैं।':'इंडिकेटर एकमत नहीं हैं; अभी WAIT बेहतर है।';
+  $('ema9').textContent=fmt(e9);$('ema21').textContent=fmt(e21);$('rsi').textContent=rv.toFixed(1);$('macd').textContent=m.line.toFixed(2)+(m.line>m.sig?' ↑':' ↓');
+  $('entry').textContent='$'+fmt(last);
+  $('target').textContent=dir==='UP'?'$'+fmt(last+atr*1.5):dir==='DOWN'?'$'+fmt(last-atr*1.5):'—';
+  $('sl').textContent=dir==='UP'?'$'+fmt(last-atr):dir==='DOWN'?'$'+fmt(last+atr):'—';
+  $('strength').textContent=dir==='WAIT'?'कम / मिश्रित':'3 में 3 पुष्टि';
+  $('updated').textContent='अपडेट: '+new Date().toLocaleTimeString('en-IN');
+  $('status').textContent='LIVE • OKX';
+ }catch(e){$('status').textContent='डेटा नहीं मिला';$('reason').textContent='कनेक्शन/API समस्या: '+e.message+'। थोड़ी देर बाद Refresh करें।'}
+}
+$('refresh').addEventListener('click',load);load();setInterval(load,30000);
+</script>
+</body></html>
