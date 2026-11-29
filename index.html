@@ -361,3 +361,107 @@ window.onload = loadChart;
   font-weight: bold;
 }
 
+const BINANCE_API =
+"https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100";
+
+async function getTradingSignal() {
+  try {
+    const response = await fetch(BINANCE_API);
+
+    if (!response.ok) {
+      throw new Error("Market data unavailable");
+    }
+
+    const candles = await response.json();
+
+    const closes = candles.map(c => Number(c[4]));
+
+    function ema(data, period) {
+      const k = 2 / (period + 1);
+      let value = data[0];
+
+      for (let i = 1; i < data.length; i++) {
+        value = data[i] * k + value * (1 - k);
+      }
+      return value;
+    }
+
+    function rsi(data, period = 14) {
+      let gains = 0;
+      let losses = 0;
+
+      for (let i = data.length - period; i < data.length; i++) {
+        const diff = data[i] - data[i - 1];
+        if (diff > 0) gains += diff;
+        else losses -= diff;
+      }
+
+      if (losses === 0) return 100;
+
+      return 100 - (100 / (1 + gains / losses));
+    }
+
+    const price = closes[closes.length - 1];
+    const ema9 = ema(closes, 9);
+    const ema21 = ema(closes, 21);
+    const rsi14 = rsi(closes);
+
+    let buyScore = 0;
+    let sellScore = 0;
+
+    if (ema9 > ema21) buyScore++;
+    if (ema9 < ema21) sellScore++;
+
+    if (price > ema9) buyScore++;
+    if (price < ema9) sellScore++;
+
+    if (rsi14 > 50 && rsi14 < 70) buyScore++;
+    if (rsi14 < 50 && rsi14 > 30) sellScore++;
+
+    let signal = "WAIT";
+
+    if (buyScore >= 2 && buyScore > sellScore) {
+      signal = "BUY";
+    } else if (sellScore >= 2 && sellScore > buyScore) {
+      signal = "SELL";
+    }
+
+    document.getElementById("signal").innerText = signal;
+    document.getElementById("buyScore").innerText = buyScore + "/3";
+    document.getElementById("sellScore").innerText = sellScore + "/3";
+    document.getElementById("price").innerText = price.toFixed(2);
+    document.getElementById("rsi").innerText = rsi14.toFixed(2);
+
+  } catch (error) {
+    document.getElementById("signal").innerText = "DATA ERROR";
+    console.error(error);
+  }
+}
+
+getTradingSignal();
+setInterval(getTradingSignal, 60000);
+     
+<div class="signal-card">
+  <h2>⚡ JAHANGIR AI SIGNAL</h2>
+
+  <h1 id="signal">WAIT</h1>
+
+  <p>BTC Price: $<span id="price">Loading...</span></p>
+  <p>BUY Score: <span id="buyScore">0/3</span></p>
+  <p>SELL Score: <span id="sellScore">0/3</span></p>
+  <p>RSI: <span id="rsi">Loading...</span></p>
+</div>
+.signal-card {
+  background: #101827;
+  color: white;
+  padding: 20px;
+  border-radius: 15px;
+  text-align: center;
+}
+
+#signal {
+  color: #00e676;
+  font-size: 38px;
+  font-weight: bold;
+}
+     
