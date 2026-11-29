@@ -1,0 +1,97 @@
+
+<!-- JAHANGIR AI LIVE FUTURES DASHBOARD -->
+<div class="card" id="futuresDashboard">
+  <h2>₿ BTCUSDT PERPETUAL</h2>
+  <div class="small">BINANCE USDⓈ-M FUTURES • LIVE MARKET DATA</div>
+
+  <div class="price" id="fPrice">Connecting...</div>
+  <div id="fChange" class="small">24h Change: --</div>
+
+  <div class="row"><span>24h Volume</span><b id="fVolume">--</b></div>
+  <div class="row"><span>Open Interest</span><b id="fOI">--</b></div>
+  <div class="row"><span>24h High</span><b id="fHigh">--</b></div>
+  <div class="row"><span>24h Low</span><b id="fLow">--</b></div>
+
+  <h3>LIVE ORDER BOOK</h3>
+  <div class="row"><span class="good">BUY / BIDS</span><b id="fBid">Loading...</b></div>
+  <div class="row"><span class="bad">SELL / ASKS</span><b id="fAsk">Loading...</b></div>
+  <div id="fDepth" class="small">Loading order book...</div>
+
+  <h3>RECENT TRADES</h3>
+  <div id="fTrades" class="small">Loading recent trades...</div>
+
+  <div class="small" id="fStatus">Connecting to Binance Futures...</div>
+</div>
+<!-- END LIVE FUTURES DASHBOARD -->
+
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm install --omit=dev
+COPY . .
+EXPOSE 3000
+CMD ["npm", "start"]
+# syntax=docker/dockerfile:1
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY <<'EOF' package.json
+{
+  "name": "jahangir-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  }
+}
+EOF
+
+RUN npm install --omit=dev
+
+COPY <<'EOF' server.js
+const express = require("express");
+const helmet = require("helmet");
+
+const app = express();
+app.use(helmet());
+app.use(express.json({ limit: "10kb" }));
+
+const PORT = process.env.PORT || 3000;
+
+app.get("/", (req, res) => {
+  res.json({
+    name: "Jahangir AI Backend",
+    status: "running",
+    mode: "DEMO_ONLY"
+  });
+});
+
+app.get("/health", (req, res) => {
+  res.json({ status: "OK" });
+});
+
+app.get("/api/status", (req, res) => {
+  res.json({
+    backend: "online",
+    exchange: "Delta Exchange",
+    mode: "DEMO_ONLY",
+    apiKeyConfigured: Boolean(process.env.DELTA_API_KEY),
+    apiSecretConfigured: Boolean(process.env.DELTA_API_SECRET),
+    liveOrdersEnabled: false,
+    message: "Live trading is disabled. No orders can be placed."
+  });
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Jahangir AI Backend running on port " + PORT);
+});
+EOF
+
+EXPOSE 3000
+
+CMD ["npm", "start"]
