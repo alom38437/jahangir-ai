@@ -1,467 +1,51 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jahangir AI V3.2 Strict</title>
-<style>
-body{margin:0;padding:15px;background:#08111f;color:#eaf2ff;font-family:Arial,sans-serif}
-.wrap{max-width:650px;margin:auto}
-.card{background:#111f33;border:1px solid #263c59;border-radius:14px;padding:16px;margin:12px 0}
-h2{color:#52d6ff;margin:5px 0}
-h3{color:#a8c8e8;margin:5px 0 12px}
-.price{font-size:30px;font-weight:bold;margin:12px 0}
-.signal{text-align:center;font-size:30px;font-weight:bold;padding:12px}
-.UP{color:#35e69a}.DOWN{color:#ff647c}.WAIT{color:#ffd166}
-.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #26364b}
-.small{color:#9db0c8;font-size:12px;line-height:1.6}
-.good{color:#35e69a}.bad{color:#ff647c}
-button{background:#087fc4;color:white;border:0;padding:13px 18px;border-radius:9px;font-weight:bold}
-</style>
-</head>
-<body>
-<div class="wrap">
-<div class="card">
-<h2>⚡ Jahangir AI V3.2</h2>
-<div class="small">BTCUSDT • 5m + 15m • STRICT MODE</div>
-<h3>BTC / USDT LIVE PRICE</h3>
-<div class="price" id="livePrice">Connecting...</div>
-<div class="small" id="status">Connecting to market data...</div>
-</div>
 
-<div class="card">
-<h3>STRICT MARKET SIGNAL</h3>
-<div id="signal" class="signal WAIT">WAIT</div>
-<div id="reason" class="small">Waiting for closed candle data</div>
-<div class="row"><span>Confirmed Conditions</span><b id="count">0/6</b></div>
-<div id="checks"></div>
-</div>
+ //@version=6
+indicator("Jahangir AI V4 - BUY SELL Signals", overlay=true)
 
-<div class="card">
-<h3>INDICATORS — CLOSED CANDLES</h3>
-<div class="row"><span>5m EMA 9</span><b id="ema9">--</b></div>
-<div class="row"><span>5m EMA 21</span><b id="ema21">--</b></div>
-<div class="row"><span>5m RSI 14</span><b id="rsi">--</b></div>
-<div class="row"><span>5m MACD</span><b id="macd">--</b></div>
-<div class="row"><span>15m EMA 9</span><b id="ema15a">--</b></div>
-<div class="row"><span>15m EMA 21</span><b id="ema15b">--</b></div>
-</div>
+// Settings
+fastEMA = input.int(9, "Fast EMA")
+slowEMA = input.int(21, "Slow EMA")
+rsiLength = input.int(14, "RSI Length")
 
-<div class="card">
-<h3>DEMO TRADING LEVELS</h3>
-<div class="row"><span>Signal Candle Entry</span><b id="entry">--</b></div>
-<div class="row"><span>Target</span><b id="target">--</b></div>
-<div class="row"><span>Stop Loss</span><b id="sl">--</b></div>
-<div class="small">Levels are based on the last closed 5m candle, not the changing live price.</div>
-</div>
+// Indicators
+ema9 = ta.ema(close, fastEMA)
+ema21 = ta.ema(close, slowEMA)
+rsiValue = ta.rsi(close, rsiLength)
 
-<div class="card">
-<h3>📊 LAST 5 CLOSED CANDLE SIGNALS</h3>
-<div id="tracker">No signals yet</div>
-<div class="row"><span>UP count</span><b id="upCount">0</b></div>
-<div class="row"><span>DOWN count</span><b id="downCount">0</b></div>
-<div class="row"><span>WAIT count</span><b id="waitCount">0</b></div>
-<div class="row"><span>Consecutive same signals</span><b id="streak">0</b></div>
-</div>
+// Trend
+bullish = ema9 > ema21
+bearish = ema9 < ema21
 
-<div class="card">
-<button onclick="updateData()">अभी अपडेट करें</button>
-<p class="small">Data check every 30 seconds. New tracker entry only when a new 5m candle closes.</p>
-<p class="small">Demo only. No guaranteed accuracy or profit. Backtest before real trading.</p>
-</div>
-</div>
+// BUY and SELL conditions
+buySignal = ta.crossover(ema9, ema21) and rsiValue > 50
+sellSignal = ta.crossunder(ema9, ema21) and rsiValue < 50
 
-<script>
-const $=id=>document.getElementById(id);
-let history=[];
-let lastRecordedCandle=null;
-let busy=false;
+// Chart EMA lines
+plot(ema9, "EMA 9", color=color.lime, linewidth=2)
+plot(ema21, "EMA 21", color=color.red, linewidth=2)
 
-function ema(values,period){
- let k=2/(period+1),v=values[0];
- for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);
- return v;
-}
-function emaSeries(values,period){
- let out=[],k=2/(period+1),v=values[0];
- out.push(v);
- for(let i=1;i<values.length;i++){
-  v=values[i]*k+v*(1-k);
-  out.push(v);
- }
- return out;
-}
-function rsi(values){
- let gain=0,loss=0;
- for(let i=values.length-14;i<values.length;i++){
-  let d=values[i]-values[i-1];
-  if(d>0)gain+=d;else loss-=d;
- }
- if(loss===0)return 100;
- return 100-(100/(1+gain/loss));
-}
-function macdInfo(values){
- const fast=emaSeries(values,12);
- const slow=emaSeries(values,26);
- const line=values.map((v,i)=>fast[i]-slow[i]);
- const signal=emaSeries(line.slice(-20),9);
- return {line:line[line.length-1],signal:signal[signal.length-1]};
-}
-async function getCandles(interval){
- const urls=[
-  `https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${interval}&limit=80`,
-  `https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=${interval}&limit=80`
- ];
- for(const url of urls){
-  try{
-   const r=await fetch(url);
-   if(!r.ok)continue;
-   const j=await r.json();
-   let rows=url.includes("binance")?j:j.data;
-   if(!rows||!rows.length)continue;
-   rows=rows.map(x=>({
-    time:Number(x[0]),
-    close:Number(x[4]),
-    volume:Number(x[5])
-   })).reverse();
-   if(rows.length>=35)return {rows,source:url.includes("binance")?"BINANCE":"OKX"};
-  }catch(e){}
- }
- throw Error("Market API unavailable");
-}
-function recordSignal(signal,price,candleTime){
- if(lastRecordedCandle===candleTime)return;
- lastRecordedCandle=candleTime;
- history.unshift({signal,price,time:candleTime});
- history=history.slice(0,5);
- renderTracker();
-}
-function renderTracker(){
- $("tracker").innerHTML=history.length?history.map(x=>
- `<div class="row"><span>${new Date(x.time).toLocaleString()} — <b class="${x.signal}">${x.signal}</b></span><b>$${x.price.toFixed(2)}</b></div>`
- ).join(""):"No signals yet";
- $("upCount").textContent=history.filter(x=>x.signal==="UP").length;
- $("downCount").textContent=history.filter(x=>x.signal==="DOWN").length;
- $("waitCount").textContent=history.filter(x=>x.signal==="WAIT").length;
- let streak=0;
- if(history.length){
-  streak=1;
-  for(let i=1;i<history.length;i++){
-   if(history[i].signal===history[0].signal)streak++;
-   else break;
-  }
- }
- $("streak").textContent=streak;
-}
-async function updateData(){
- if(busy)return;
- busy=true;
- try{
-  $("status").textContent="Loading closed candle data...";
-  const [five,fifteen]=await Promise.all([
-   getCandles("5m"),getCandles("15m")
-  ]);
+// BUY marker
+plotshape(buySignal, title="BUY",
+     location=location.belowbar,
+     style=shape.labelup,
+     text="BUY",
+     color=color.green,
+     textcolor=color.white,
+     size=size.normal)
 
-  // Remove the currently forming candle.
-  const a=five.rows.slice(0,-1);
-  const b=fifteen.rows.slice(0,-1);
+// SELL marker
+plotshape(sellSignal, title="SELL",
+     location=location.abovebar,
+     style=shape.labeldown,
+     text="SELL",
+     color=color.red,
+     textcolor=color.white,
+     size=size.normal)
 
-  if(a.length<30||b.length<30)throw Error("Not enough candle data");
+// Alerts
+alertcondition(buySignal, title="BUY Alert",
+     message="Jahangir AI: BUY BTCUSDT")
 
-  const closes=a.map(x=>x.close);
-  const volumes=a.map(x=>x.volume);
-  const e9=ema(closes.slice(-30),9);
-  const e21=ema(closes.slice(-40),21);
-  const r=rsi(closes);
-  const m=macdInfo(closes);
-  const e15a=ema(b.map(x=>x.close).slice(-30),9);
-  const e15b=ema(b.map(x=>x.close).slice(-40),21);
-
-  const last=a[a.length-1];
-  const avgVol=volumes.slice(-21,-1).reduce((s,v)=>s+v,0)/20;
-  const volumeOK=last.volume>avgVol;
-
-  const up=[
-   e9>e21,
-   r>55,
-   m.line>m.signal&&m.line>0,
-   volumeOK,
-   e15a>e15b,
-   last.close>e9
-  ];
-  const down=[
-   e9<e21,
-   r<45,
-   m.line<m.signal&&m.line<0,
-   volumeOK,
-   e15a<e15b,
-   last.close<e9
-  ];
-
-  const uc=up.filter(Boolean).length;
-  const dc=down.filter(Boolean).length;
-  const result=uc===6?"UP":dc===6?"DOWN":"WAIT";
-  const selected=result==="DOWN"?down:up;
-  const names=[
-   "5m EMA 9 / EMA 21",
-   "5m RSI Confirmation",
-   "5m MACD Confirmation",
-   "5m Volume Confirmation",
-   "15m Trend Confirmation",
-   "5m Price vs EMA 9"
-  ];
-
-  $("checks").innerHTML=names.map((n,i)=>
-   `<div class="row"><span>${n}</span><b class="${selected[i]?'good':'bad'}">${selected[i]?'✅':'❌'}</b></div>`
-  ).join("");
-
-  $("count").textContent=(result==="DOWN"?dc:uc)+"/6";
-  $("signal").textContent=result;
-  $("signal").className="signal "+result;
-  $("reason").textContent=result==="WAIT"?
-   "सभी 6 शर्तें एक दिशा में नहीं हैं। WAIT बेहतर है।":
-   "सभी 6 Strict conditions confirmed on closed candles.";
-
-  $("ema9").textContent=e9.toFixed(2);
-  $("ema21").textContent=e21.toFixed(2);
-  $("rsi").textContent=r.toFixed(2);
-  $("macd").textContent=m.line.toFixed(2);
-  $("ema15a").textContent=e15a.toFixed(2);
-  $("ema15b").textContent=e15b.toFixed(2);
-
-  $("entry").textContent="$"+last.close.toFixed(2);
-  $("target").textContent=result==="UP"?"$"+(last.close*1.0045).toFixed(2):result==="DOWN"?"$"+(last.close*.9955).toFixed(2):"—";
-  $("sl").textContent=result==="UP"?"$"+(last.close*.997).toFixed(2):result==="DOWN"?"$"+(last.close*1.003).toFixed(2):"—";
-
-  recordSignal(result,last.close,last.time);
-
-  $("status").textContent=
-   "Closed candle updated • "+new Date(last.time).toLocaleTimeString()+
-   " • 5m "+five.source+" / 15m "+fifteen.source;
- }catch(e){
-  $("status").textContent="Data error: "+e.message+" • Retrying";
- }finally{
-  busy=false;
- }
-}
-
-function connectLivePrice(){
- try{
-  const ws=new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@trade");
-  ws.onmessage=e=>{
-   const d=JSON.parse(e.data);
-   $("livePrice").textContent="$"+Number(d.p).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-  };
-  ws.onclose=()=>setTimeout(connectLivePrice,5000);
-  ws.onerror=()=>ws.close();
- }catch(e){
-  $("livePrice").textContent="Live price unavailable";
- }
-}
-connectLivePrice();
-updateData();
-setInterval(updateData,30000);
-</script>
-</body>
-</html>
-
-<!-- JAHANGIR AI LIVE FUTURES DASHBOARD -->
-<div class="card" id="futuresDashboard">
-  <h2>₿ BTCUSDT PERPETUAL</h2>
-  <div class="small">BINANCE USDⓈ-M FUTURES • LIVE MARKET DATA</div>
-
-  <div class="price" id="fPrice">Connecting...</div>
-  <div id="fChange" class="small">24h Change: --</div>
-
-  <div class="row"><span>24h Volume</span><b id="fVolume">--</b></div>
-  <div class="row"><span>Open Interest</span><b id="fOI">--</b></div>
-  <div class="row"><span>24h High</span><b id="fHigh">--</b></div>
-  <div class="row"><span>24h Low</span><b id="fLow">--</b></div>
-
-  <h3>LIVE ORDER BOOK</h3>
-  <div class="row"><span class="good">BUY / BIDS</span><b id="fBid">Loading...</b></div>
-  <div class="row"><span class="bad">SELL / ASKS</span><b id="fAsk">Loading...</b></div>
-  <div id="fDepth" class="small">Loading order book...</div>
-
-  <h3>RECENT TRADES</h3>
-  <div id="fTrades" class="small">Loading recent trades...</div>
-
-  <div class="small" id="fStatus">Connecting to Binance Futures...</div>
-</div>
-<!-- END LIVE FUTURES DASHBOARD -->
-
-<div class="chart-box">
-  <h2>⚡ Jahangir AI – Live BTC Chart</h2>
-
-  <div class="timeframes">
-    <button onclick="setTF('1')">1 Min</button>
-    <button onclick="setTF('5')">5 Min</button>
-    <button onclick="setTF('15')">15 Min</button>
-    <button onclick="setTF('60')">1 Hour</button>
-  </div>
-
-  <div id="tradingview_chart"
-       style="height:500px;width:100%;">
-  </div>
-</div>
-
-<script src="https://s3.tradingview.com/tv.js"></script>
-
-<script>
-let currentTF = "5";
-
-function loadChart() {
-  document.getElementById("tradingview_chart").innerHTML = "";
-
-  new TradingView.widget({
-    autosize: true,
-    symbol: "BINANCE:BTCUSDT",
-    interval: currentTF,
-    timezone: "Asia/Kolkata",
-    theme: "dark",
-    style: "1",
-    locale: "en",
-    enable_publishing: false,
-    hide_top_toolbar: false,
-    allow_symbol_change: true,
-    container_id: "tradingview_chart"
-  });
-}
-
-function setTF(tf) {
-  currentTF = tf;
-  loadChart();
-}
-
-window.onload = loadChart;
-</script>
-
-
-.chart-box {
-  background: #101827;
-  color: white;
-  padding: 12px;
-  border-radius: 12px;
-  margin: 10px;
-}
-
-.timeframes {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.timeframes button {
-  background: #00b894;
-  color: white;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 6px;
-  font-weight: bold;
-}
-
-const BINANCE_API =
-"https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100";
-
-async function getTradingSignal() {
-  try {
-    const response = await fetch(BINANCE_API);
-
-    if (!response.ok) {
-      throw new Error("Market data unavailable");
-    }
-
-    const candles = await response.json();
-
-    const closes = candles.map(c => Number(c[4]));
-
-    function ema(data, period) {
-      const k = 2 / (period + 1);
-      let value = data[0];
-
-      for (let i = 1; i < data.length; i++) {
-        value = data[i] * k + value * (1 - k);
-      }
-      return value;
-    }
-
-    function rsi(data, period = 14) {
-      let gains = 0;
-      let losses = 0;
-
-      for (let i = data.length - period; i < data.length; i++) {
-        const diff = data[i] - data[i - 1];
-        if (diff > 0) gains += diff;
-        else losses -= diff;
-      }
-
-      if (losses === 0) return 100;
-
-      return 100 - (100 / (1 + gains / losses));
-    }
-
-    const price = closes[closes.length - 1];
-    const ema9 = ema(closes, 9);
-    const ema21 = ema(closes, 21);
-    const rsi14 = rsi(closes);
-
-    let buyScore = 0;
-    let sellScore = 0;
-
-    if (ema9 > ema21) buyScore++;
-    if (ema9 < ema21) sellScore++;
-
-    if (price > ema9) buyScore++;
-    if (price < ema9) sellScore++;
-
-    if (rsi14 > 50 && rsi14 < 70) buyScore++;
-    if (rsi14 < 50 && rsi14 > 30) sellScore++;
-
-    let signal = "WAIT";
-
-    if (buyScore >= 2 && buyScore > sellScore) {
-      signal = "BUY";
-    } else if (sellScore >= 2 && sellScore > buyScore) {
-      signal = "SELL";
-    }
-
-    document.getElementById("signal").innerText = signal;
-    document.getElementById("buyScore").innerText = buyScore + "/3";
-    document.getElementById("sellScore").innerText = sellScore + "/3";
-    document.getElementById("price").innerText = price.toFixed(2);
-    document.getElementById("rsi").innerText = rsi14.toFixed(2);
-
-  } catch (error) {
-    document.getElementById("signal").innerText = "DATA ERROR";
-    console.error(error);
-  }
-}
-
-getTradingSignal();
-setInterval(getTradingSignal, 60000);
-     
-<div class="signal-card">
-  <h2>⚡ JAHANGIR AI SIGNAL</h2>
-
-  <h1 id="signal">WAIT</h1>
-
-  <p>BTC Price: $<span id="price">Loading...</span></p>
-  <p>BUY Score: <span id="buyScore">0/3</span></p>
-  <p>SELL Score: <span id="sellScore">0/3</span></p>
-  <p>RSI: <span id="rsi">Loading...</span></p>
-</div>
-.signal-card {
-  background: #101827;
-  color: white;
-  padding: 20px;
-  border-radius: 15px;
-  text-align: center;
-}
-
-#signal {
-  color: #00e676;
-  font-size: 38px;
-  font-weight: bold;
-}
-     
+alertcondition(sellSignal, title="SELL Alert",
+     message="Jahangir AI: SELL BTCUSDT")
+ 
