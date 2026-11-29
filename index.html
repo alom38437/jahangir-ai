@@ -4,17 +4,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jahangir AI V5 PRO</title>
+<title>Jahangir AI V6 PRO</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080f1d;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:15px;background:#101d30}
+header{text-align:center;padding:16px;background:#101d30}
 header h2{color:#00e5a0}
 .panel{margin:12px;padding:14px;background:#111d30;border-radius:12px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.card{background:#1b2a40;padding:12px;border-radius:9px}
-.value{font-size:20px;font-weight:bold;margin-top:8px;overflow-wrap:anywhere}
+.card{background:#1b2a40;padding:12px;border-radius:9px;min-width:0}
+.value{font-size:19px;font-weight:bold;margin-top:8px;overflow-wrap:anywhere}
 .buy{color:#00e676}
 .sell{color:#ff5252}
 .wait{color:#ffca28}
@@ -23,27 +23,31 @@ button.active{background:#00c58a;color:#001b15}
 #chart{height:420px;width:100%}
 .info{color:#9db1ca;font-size:12px}
 #status{font-size:13px;color:#00e5a0;overflow-wrap:anywhere}
+.small{font-size:12px;color:#9db1ca}
 </style>
 </head>
 <body>
 
 <header>
-<h2>⚡ JAHANGIR AI V5 PRO</h2>
-<p>BTCUSDT LIVE ANALYZER</p>
-<p>5M + 15M BALANCED MODE</p>
+<h2>⚡ JAHANGIR AI V6 PRO</h2>
+<p>BTCUSDT LIVE AI ANALYZER</p>
+<p>5M + 15M + 1H CONFIRMATION</p>
 </header>
 
 <div class="panel">
 <div class="grid">
 <div class="card">BTC PRICE<div id="price" class="value">Loading...</div></div>
-<div class="card">SIGNAL<div id="signal" class="value wait">WAIT</div></div>
+<div class="card">FINAL SIGNAL<div id="signal" class="value wait">WAIT</div></div>
 <div class="card">ENTRY<div id="entry" class="value">--</div></div>
 <div class="card">STOP LOSS<div id="sl" class="value sell">--</div></div>
 <div class="card">TARGET<div id="target" class="value buy">--</div></div>
-<div class="card">15M TREND<div id="trend" class="value">--</div></div>
-<div class="card">BUY SCORE<div id="buyScore" class="value buy">0/3</div></div>
-<div class="card">SELL SCORE<div id="sellScore" class="value sell">0/3</div></div>
+<div class="card">15M TREND<div id="trend15" class="value">--</div></div>
+<div class="card">1H TREND<div id="trend1h" class="value">--</div></div>
+<div class="card">5M BUY SCORE<div id="buyScore" class="value buy">0/3</div></div>
+<div class="card">5M SELL SCORE<div id="sellScore" class="value sell">0/3</div></div>
+<div class="card">CONFIRMATION<div id="confirm" class="value wait">WAITING</div></div>
 </div>
+<p class="small">Signal is calculated using closed candles only.</p>
 </div>
 
 <div class="panel">
@@ -58,16 +62,15 @@ button.active{background:#00c58a;color:#001b15}
 </div>
 
 <script>
-const chartElement=document.getElementById('chart');
+const $=id=>document.getElementById(id);
 
 if(!window.LightweightCharts){
-document.getElementById('status').textContent=
-'Chart library failed to load. Check internet connection.';
-throw new Error('Lightweight Charts library unavailable');
+$('status').textContent='Chart library failed to load. Check internet.';
+throw new Error('Chart library unavailable');
 }
 
-const chart=LightweightCharts.createChart(chartElement,{
-width:chartElement.clientWidth,
+const chart=LightweightCharts.createChart($('chart'),{
+width:$('chart').clientWidth,
 height:420,
 layout:{
 background:{color:'#111d30'},
@@ -105,13 +108,13 @@ lineWidth:2
 
 let timeframe='5m';
 let busy=false;
-let chartLoaded=false;
+let loaded=false;
 let shouldFit=true;
 
 function EMA(data,period){
 const k=2/(period+1);
-const result=[];
 let value=data[0];
+const result=[];
 
 for(let i=0;i<data.length;i++){
 if(i>0)value=data[i]*k+value*(1-k);
@@ -123,8 +126,7 @@ return result;
 function RSIAt(data,index,period=14){
 if(index<period)return 50;
 
-let gains=0;
-let losses=0;
+let gains=0,losses=0;
 
 for(let i=index-period+1;i<=index;i++){
 const diff=data[i]-data[i-1];
@@ -139,17 +141,15 @@ return 100-(100/(1+gains/losses));
 }
 
 function ATRAt(data,index,period=14){
-let sum=0;
-let count=0;
+let sum=0,count=0;
 
 for(let i=Math.max(1,index-period+1);i<=index;i++){
-const current=data[i];
-const previous=data[i-1];
+const c=data[i],p=data[i-1];
 
 sum+=Math.max(
-current.high-current.low,
-Math.abs(current.high-previous.close),
-Math.abs(current.low-previous.close)
+c.high-c.low,
+Math.abs(c.high-p.close),
+Math.abs(c.low-p.close)
 );
 count++;
 }
@@ -157,7 +157,7 @@ count++;
 return count?sum/count:0;
 }
 
-function intervalSeconds(tf){
+function seconds(tf){
 return tf==='1m'?60:
 tf==='5m'?300:
 tf==='15m'?900:3600;
@@ -170,150 +170,106 @@ const hosts=[
 'https://api2.binance.com'
 ];
 
-let lastError;
+let error;
 
 for(const host of hosts){
 try{
 const response=await fetch(
 host+'/api/v3/klines?symbol=BTCUSDT&interval='+
-interval+'&limit=200'
+interval+'&limit=200',
+{cache:'no-store'}
 );
 
 if(!response.ok)throw Error('HTTP '+response.status);
 
 const raw=await response.json();
 
-if(!Array.isArray(raw)||raw.length<50){
-throw Error('Insufficient market data');
-}
+if(!Array.isArray(raw)||raw.length<50)
+throw Error('Insufficient candles');
 
 return raw.map(x=>({
 time:Math.floor(x[0]/1000),
-open:Number(x[1]),
-high:Number(x[2]),
-low:Number(x[3]),
-close:Number(x[4])
+open:+x[1],
+high:+x[2],
+low:+x[3],
+close:+x[4]
 }));
 
-}catch(error){
-lastError=error;
+}catch(e){
+error=e;
 }
 }
 
-throw lastError||Error('Market data unavailable');
+throw error||Error('Market data unavailable');
 }
 
-function setText(id,value){
-document.getElementById(id).textContent=value;
-}
-
-function formatPrice(value){
-return value==null?'--':Number(value).toFixed(2);
-}
-
-function getScores(i,closes,e9,e21,macd,macdSignal){
-
-const rsi=RSIAt(closes,i);
-
-const buyScore=
-(e9[i]>e21[i]?1:0)+
-(rsi>50?1:0)+
-(macd[i]>macdSignal[i]?1:0);
-
-const sellScore=
-(e9[i]<e21[i]?1:0)+
-(rsi<50?1:0)+
-(macd[i]<macdSignal[i]?1:0);
-
-return {buyScore,sellScore,rsi};
-}
-
-async function update(){
-
-if(busy)return;
-busy=true;
-
-try{
-
-setText('status','Loading BTCUSDT market data...');
-
-const [data,data15]=await Promise.all([
-getData(timeframe),
-getData('15m')
-]);
-
+function getAnalysis(data){
 const last=data.length-2;
-const last15=data15.length-2;
-
-if(last<30||last15<21){
-throw Error('Waiting for enough closed candles');
-}
-
 const closes=data.map(x=>x.close);
-const closes15=data15.map(x=>x.close);
 
 const e9=EMA(closes,9);
 const e21=EMA(closes,21);
+const fast=EMA(closes,12);
+const slow=EMA(closes,26);
 
-const h9=EMA(closes15,9);
-const h21=EMA(closes15,21);
-
-const fastMACD=EMA(closes,12);
-const slowMACD=EMA(closes,26);
-
-const macd=fastMACD.map((v,i)=>v-slowMACD[i]);
+const macd=fast.map((v,i)=>v-slow[i]);
 const macdSignal=EMA(macd,9);
 
+const rsi=RSIAt(closes,last);
+
+const buyScore=
+(e9[last]>e21[last]?1:0)+
+(rsi>50?1:0)+
+(macd[last]>macdSignal[last]?1:0);
+
+const sellScore=
+(e9[last]<e21[last]?1:0)+
+(rsi<50?1:0)+
+(macd[last]<macdSignal[last]?1:0);
+
+return{
+last,closes,e9,e21,macd,macdSignal,rsi,
+buyScore,sellScore,
+trend:e9[last]>e21[last]?'BULLISH':
+e9[last]<e21[last]?'BEARISH':'NEUTRAL'
+};
+}
+
+function trendClass(id,value){
+$(id).textContent=value;
+$(id).className='value '+
+(value==='BULLISH'?'buy':
+value==='BEARISH'?'sell':'wait');
+}
+
+function drawChart(data,analysis){
 candles.setData(data);
 
 ema9Line.setData(data.map((x,i)=>({
-time:x.time,value:e9[i]
+time:x.time,value:analysis.e9[i]
 })));
 
 ema21Line.setData(data.map((x,i)=>({
-time:x.time,value:e21[i]
+time:x.time,value:analysis.e21[i]
 })));
 
 const markers=[];
-let hCursor=0;
-let hIndex=-1;
-
-let currentBuyScore=0;
-let currentSellScore=0;
-let currentSignal='WAIT';
-
-for(let i=27;i<=last;i++){
-
-const candleClose=
-data[i].time+intervalSeconds(timeframe);
-
-while(
-hCursor<data15.length&&
-data15[hCursor].time+900<=candleClose
-){
-hIndex=hCursor;
-hCursor++;
-}
-
-const scores=getScores(
-i,closes,e9,e21,macd,macdSignal
-);
-
-const buyActive=scores.buyScore>=2;
-const sellActive=scores.sellScore>=2;
 
 let previousBuy=false;
 let previousSell=false;
 
-if(i>27){
-const previousScores=getScores(
-i-1,closes,e9,e21,macd,macdSignal
-);
-previousBuy=previousScores.buyScore>=2;
-previousSell=previousScores.sellScore>=2;
-}
+for(let i=27;i<analysis.last;i++){
+const buy=
+analysis.e9[i]>analysis.e21[i] &&
+RSIAt(analysis.closes,i)>50 &&
+analysis.macd[i]>analysis.macdSignal[i];
 
-if(buyActive&&!previousBuy){
+const sell=
+analysis.e9[i]<analysis.e21[i] &&
+RSIAt(analysis.closes,i)<50 &&
+analysis.macd[i]<analysis.macdSignal[i];
+
+if(buy&&!previousBuy){
 markers.push({
 time:data[i].time,
 position:'belowBar',
@@ -323,7 +279,7 @@ text:'BUY'
 });
 }
 
-if(sellActive&&!previousSell){
+if(sell&&!previousSell){
 markers.push({
 time:data[i].time,
 position:'aboveBar',
@@ -333,81 +289,118 @@ text:'SELL'
 });
 }
 
-if(i===last){
-currentBuyScore=scores.buyScore;
-currentSellScore=scores.sellScore;
-
-if(buyActive&&buyActive!==sellActive){
-currentSignal='BUY';
-}else if(sellActive&&buyActive!==sellActive){
-currentSignal='SELL';
-}else{
-currentSignal='WAIT';
-}
-}
+previousBuy=buy;
+previousSell=sell;
 }
 
 candles.setMarkers(markers);
 
-if(!chartLoaded||shouldFit){
+if(!loaded||shouldFit){
 chart.timeScale().fitContent();
-chartLoaded=true;
+loaded=true;
 shouldFit=false;
 }
 
-const price=data[last].close;
-const atr=ATRAt(data,last);
+return markers;
+}
 
-const trend=
-h9[last15]>h21[last15]?'BULLISH':
-h9[last15]<h21[last15]?'BEARISH':'NEUTRAL';
+function showSignal(signal,price,atr){
+$('signal').textContent=signal;
+$('signal').className='value '+
+(signal.includes('BUY')?'buy':
+signal.includes('SELL')?'sell':'wait');
 
-setText('price','$'+formatPrice(price));
-setText('signal',currentSignal);
+let entry=null,sl=null,target=null;
 
-document.getElementById('signal').className=
-'value '+currentSignal.toLowerCase();
-
-setText('trend',trend);
-setText('buyScore',currentBuyScore+'/3');
-setText('sellScore',currentSellScore+'/3');
-
-let entry=null;
-let sl=null;
-let target=null;
-
-if(currentSignal==='BUY'){
+if(signal.includes('BUY')){
 entry=price;
 sl=price-atr*1.5;
 target=price+atr*3;
 }
 
-if(currentSignal==='SELL'){
+if(signal.includes('SELL')){
 entry=price;
 sl=price+atr*1.5;
 target=price-atr*3;
 }
 
-setText('entry',entry===null?'Waiting':formatPrice(entry));
-setText('sl',sl===null?'--':formatPrice(sl));
-setText('target',target===null?'--':formatPrice(target));
+$('entry').textContent=entry===null?'WAIT':entry.toFixed(2);
+$('sl').textContent=sl===null?'--':sl.toFixed(2);
+$('target').textContent=target===null?'--':target.toFixed(2);
+}
 
-const buyCount=markers.filter(m=>m.text==='BUY').length;
-const sellCount=markers.filter(m=>m.text==='SELL').length;
+async function update(){
+if(busy)return;
+busy=true;
 
-setText(
-'status',
-'Updated • '+timeframe.toUpperCase()+
-' • BUY Arrows: '+buyCount+
-' • SELL Arrows: '+sellCount+
-' • Closed candles'
-);
+try{
+$('status').textContent='Analyzing BTCUSDT...';
+
+const [data5,data15,data1h,chartData]=
+await Promise.all([
+getData('5m'),
+getData('15m'),
+getData('1h'),
+getData(timeframe)
+]);
+
+const a5=getAnalysis(data5);
+const a15=getAnalysis(data15);
+const a1h=getAnalysis(data1h);
+const chartAnalysis=getAnalysis(chartData);
+
+const price=data5[a5.last].close;
+const atr=ATRAt(data5,a5.last);
+
+const buyConfirmed=
+a5.buyScore>=2 &&
+a15.trend==='BULLISH' &&
+a1h.trend==='BULLISH';
+
+const sellConfirmed=
+a5.sellScore>=2 &&
+a15.trend==='BEARISH' &&
+a1h.trend==='BEARISH';
+
+let signal='WAIT';
+
+if(buyConfirmed){
+signal=a5.buyScore===3?'STRONG BUY':'BUY';
+}else if(sellConfirmed){
+signal=a5.sellScore===3?'STRONG SELL':'SELL';
+}
+
+$('price').textContent='$'+price.toFixed(2);
+$('buyScore').textContent=a5.buyScore+'/3';
+$('sellScore').textContent=a5.sellScore+'/3';
+
+trendClass('trend15',a15.trend);
+trendClass('trend1h',a1h.trend);
+
+$('confirm').textContent=
+signal==='WAIT'?'NOT CONFIRMED':'CONFIRMED';
+
+$('confirm').className='value '+
+(signal==='WAIT'?'wait':
+signal.includes('BUY')?'buy':'sell');
+
+showSignal(signal,price,atr);
+
+const markers=drawChart(chartData,chartAnalysis);
+
+const buys=markers.filter(x=>x.text==='BUY').length;
+const sells=markers.filter(x=>x.text==='SELL').length;
+
+$('status').textContent=
+'V6 PRO LIVE • Chart '+timeframe.toUpperCase()+
+' • BUY Arrows: '+buys+
+' • SELL Arrows: '+sells+
+' • Signal source: 5M'+
+' • Closed candles only';
 
 }catch(error){
-
-setText('status','DATA ERROR: '+error.message);
+$('status').textContent='DATA ERROR: '+error.message;
 console.error(error);
-
 }finally{
 busy=false;
 }
@@ -416,9 +409,9 @@ busy=false;
 function changeTF(tf,button){
 timeframe=tf;
 
-document.querySelectorAll('button').forEach(b=>{
-b.classList.remove('active');
-});
+document.querySelectorAll('button').forEach(b=>
+b.classList.remove('active')
+);
 
 button.classList.add('active');
 shouldFit=true;
@@ -427,7 +420,7 @@ update();
 
 window.addEventListener('resize',()=>{
 chart.applyOptions({
-width:chartElement.clientWidth
+width:$('chart').clientWidth
 });
 });
 
