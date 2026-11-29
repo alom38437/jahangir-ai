@@ -290,3 +290,74 @@ setInterval(updateData,30000);
 </div>
 <!-- END LIVE FUTURES DASHBOARD -->
 
+<div class="chart-box">
+  <h2>⚡ Jahangir AI – Live BTC Chart</h2>
+
+  <div class="timeframes">
+    <button onclick="setTF('1')">1 Min</button>
+    <button onclick="setTF('5')">5 Min</button>
+    <button onclick="setTF('15')">15 Min</button>
+    <button onclick="setTF('60')">1 Hour</button>
+  </div>
+
+  <div id="tradingview_chart"
+       style="height:500px;width:100%;">
+  </div>
+</div>
+
+<script src="https://s3.tradingview.com/tv.js"></script>
+
+<script>
+let currentTF = "5";
+
+function loadChart() {
+  document.getElementById("tradingview_chart").innerHTML = "";
+
+  new TradingView.widget({
+    autosize: true,
+    symbol: "BINANCE:BTCUSDT",
+    interval: currentTF,
+    timezone: "Asia/Kolkata",
+    theme: "dark",
+    style: "1",
+    locale: "en",
+    enable_publishing: false,
+    hide_top_toolbar: false,
+    allow_symbol_change: true,
+    container_id: "tradingview_chart"
+  });
+}
+
+function setTF(tf) {
+  currentTF = tf;
+  loadChart();
+}
+
+window.onload = loadChart;
+</script>
+
+
+.chart-box {
+  background: #101827;
+  color: white;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 10px;
+}
+
+.timeframes {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.timeframes button {
+  background: #00b894;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-weight: bold;
+}
+
