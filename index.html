@@ -5,9 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Jahangir AI V5 PRO</title>
-
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080f1d;color:white;font-family:Arial,sans-serif}
@@ -27,12 +25,12 @@ button.active{background:#00c58a;color:#001b15}
 #status{font-size:13px;color:#00e5a0;overflow-wrap:anywhere}
 </style>
 </head>
-
 <body>
 
 <header>
 <h2>⚡ JAHANGIR AI V5 PRO</h2>
 <p>BTCUSDT LIVE ANALYZER</p>
+<p>5M + 15M BALANCED MODE</p>
 </header>
 
 <div class="panel">
@@ -43,25 +41,30 @@ button.active{background:#00c58a;color:#001b15}
 <div class="card">STOP LOSS<div id="sl" class="value sell">--</div></div>
 <div class="card">TARGET<div id="target" class="value buy">--</div></div>
 <div class="card">15M TREND<div id="trend" class="value">--</div></div>
+<div class="card">BUY SCORE<div id="buyScore" class="value buy">0/3</div></div>
+<div class="card">SELL SCORE<div id="sellScore" class="value sell">0/3</div></div>
 </div>
 </div>
 
 <div class="panel">
 <h3>📊 LIVE BTCUSDT CHART</h3>
-
 <button class="active" onclick="changeTF('5m',this)">5M</button>
 <button onclick="changeTF('1m',this)">1M</button>
 <button onclick="changeTF('15m',this)">15M</button>
 <button onclick="changeTF('1h',this)">1H</button>
-
 <div id="chart"></div>
-
 <p class="info">🟢 Green Arrow = BUY | 🔴 Red Arrow = SELL</p>
 <p id="status">Connecting to market data...</p>
 </div>
 
 <script>
 const chartElement=document.getElementById('chart');
+
+if(!window.LightweightCharts){
+document.getElementById('status').textContent=
+'Chart library failed to load. Check internet connection.';
+throw new Error('Lightweight Charts library unavailable');
+}
 
 const chart=LightweightCharts.createChart(chartElement,{
 width:chartElement.clientWidth,
@@ -78,9 +81,7 @@ timeScale:{
 timeVisible:true,
 secondsVisible:false
 },
-rightPriceScale:{
-borderColor:'#35445a'
-}
+rightPriceScale:{borderColor:'#35445a'}
 });
 
 const candles=chart.addCandlestickSeries({
@@ -127,7 +128,6 @@ let losses=0;
 
 for(let i=index-period+1;i<=index;i++){
 const diff=data[i]-data[i-1];
-
 if(diff>0)gains+=diff;
 else losses-=diff;
 }
@@ -142,9 +142,7 @@ function ATRAt(data,index,period=14){
 let sum=0;
 let count=0;
 
-for(let i=index-period+1;i<=index;i++){
-if(i<=0)continue;
-
+for(let i=Math.max(1,index-period+1);i<=index;i++){
 const current=data[i];
 const previous=data[i-1];
 
@@ -176,20 +174,17 @@ let lastError;
 
 for(const host of hosts){
 try{
-const url=host+
-'/api/v3/klines?symbol=BTCUSDT&interval='+
-interval+'&limit=200';
+const response=await fetch(
+host+'/api/v3/klines?symbol=BTCUSDT&interval='+
+interval+'&limit=200'
+);
 
-const response=await fetch(url);
-
-if(!response.ok){
-throw Error('HTTP '+response.status);
-}
+if(!response.ok)throw Error('HTTP '+response.status);
 
 const raw=await response.json();
 
-if(!Array.isArray(raw)||raw.length===0){
-throw Error('No market data');
+if(!Array.isArray(raw)||raw.length<50){
+throw Error('Insufficient market data');
 }
 
 return raw.map(x=>({
@@ -216,6 +211,23 @@ function formatPrice(value){
 return value==null?'--':Number(value).toFixed(2);
 }
 
+function getScores(i,closes,e9,e21,macd,macdSignal){
+
+const rsi=RSIAt(closes,i);
+
+const buyScore=
+(e9[i]>e21[i]?1:0)+
+(rsi>50?1:0)+
+(macd[i]>macdSignal[i]?1:0);
+
+const sellScore=
+(e9[i]<e21[i]?1:0)+
+(rsi<50?1:0)+
+(macd[i]<macdSignal[i]?1:0);
+
+return {buyScore,sellScore,rsi};
+}
+
 async function update(){
 
 if(busy)return;
@@ -223,15 +235,18 @@ busy=true;
 
 try{
 
-setText('status','Updating BTCUSDT data...');
+setText('status','Loading BTCUSDT market data...');
 
 const [data,data15]=await Promise.all([
 getData(timeframe),
 getData('15m')
 ]);
 
-if(data.length<50||data15.length<30){
-throw Error('Not enough market candles');
+const last=data.length-2;
+const last15=data15.length-2;
+
+if(last<30||last15<21){
+throw Error('Waiting for enough closed candles');
 }
 
 const closes=data.map(x=>x.close);
@@ -249,29 +264,29 @@ const slowMACD=EMA(closes,26);
 const macd=fastMACD.map((v,i)=>v-slowMACD[i]);
 const macdSignal=EMA(macd,9);
 
-const last=data.length-2;
-
-if(last<30){
-throw Error('Waiting for closed candles');
-}
-
 candles.setData(data);
 
 ema9Line.setData(data.map((x,i)=>({
-time:x.time,
-value:e9[i]
+time:x.time,value:e9[i]
 })));
 
 ema21Line.setData(data.map((x,i)=>({
-time:x.time,
-value:e21[i]
+time:x.time,value:e21[i]
 })));
 
 const markers=[];
-let hIndex=-1;
 let hCursor=0;
+let hIndex=-1;
 
-function getHTFIndex(candleClose){
+let currentBuyScore=0;
+let currentSellScore=0;
+let currentSignal='WAIT';
+
+for(let i=27;i<=last;i++){
+
+const candleClose=
+data[i].time+intervalSeconds(timeframe);
+
 while(
 hCursor<data15.length&&
 data15[hCursor].time+900<=candleClose
@@ -279,40 +294,26 @@ data15[hCursor].time+900<=candleClose
 hIndex=hCursor;
 hCursor++;
 }
-return hIndex;
+
+const scores=getScores(
+i,closes,e9,e21,macd,macdSignal
+);
+
+const buyActive=scores.buyScore>=2;
+const sellActive=scores.sellScore>=2;
+
+let previousBuy=false;
+let previousSell=false;
+
+if(i>27){
+const previousScores=getScores(
+i-1,closes,e9,e21,macd,macdSignal
+);
+previousBuy=previousScores.buyScore>=2;
+previousSell=previousScores.sellScore>=2;
 }
 
-let latestSignal='WAIT';
-let latestATR=0;
-
-for(let i=27;i<=last;i++){
-
-const candleClose=data[i].time+
-intervalSeconds(timeframe);
-
-const hi=getHTFIndex(candleClose);
-
-if(hi<21)continue;
-
-const bull=h9[hi]>h21[hi];
-const bear=h9[hi]<h21[hi];
-
-const rsi=RSIAt(closes,i);
-const buyCondition=
-e9[i]>e21[i]&&
-e9[i-1]<=e21[i-1]&&
-rsi>50&&
-macd[i]>macdSignal[i]&&
-bull;
-
-const sellCondition=
-e9[i]<e21[i]&&
-e9[i-1]>=e21[i-1]&&
-rsi<50&&
-macd[i]<macdSignal[i]&&
-bear;
-
-if(buyCondition){
+if(buyActive&&!previousBuy){
 markers.push({
 time:data[i].time,
 position:'belowBar',
@@ -322,7 +323,7 @@ text:'BUY'
 });
 }
 
-if(sellCondition){
+if(sellActive&&!previousSell){
 markers.push({
 time:data[i].time,
 position:'aboveBar',
@@ -330,14 +331,19 @@ color:'#ff4545',
 shape:'arrowDown',
 text:'SELL'
 });
-
 }
 
 if(i===last){
-latestSignal=buyCondition?'BUY':
-sellCondition?'SELL':'WAIT';
+currentBuyScore=scores.buyScore;
+currentSellScore=scores.sellScore;
 
-latestATR=ATRAt(data,i);
+if(buyActive&&buyActive!==sellActive){
+currentSignal='BUY';
+}else if(sellActive&&buyActive!==sellActive){
+currentSignal='SELL';
+}else{
+currentSignal='WAIT';
+}
 }
 }
 
@@ -349,43 +355,37 @@ chartLoaded=true;
 shouldFit=false;
 }
 
-const lastPrice=data[last].close;
+const price=data[last].close;
+const atr=ATRAt(data,last);
 
-setText('price','$'+formatPrice(lastPrice));
+const trend=
+h9[last15]>h21[last15]?'BULLISH':
+h9[last15]<h21[last15]?'BEARISH':'NEUTRAL';
 
-setText('signal',latestSignal);
+setText('price','$'+formatPrice(price));
+setText('signal',currentSignal);
 
 document.getElementById('signal').className=
-'value '+latestSignal.toLowerCase();
-
-const currentHTF=h9.length-2;
-
-let trend='NEUTRAL';
-
-if(currentHTF>=21){
-if(h9[currentHTF]>h21[currentHTF]){
-trend='BULLISH';
-}else if(h9[currentHTF]<h21[currentHTF]){
-trend='BEARISH';
-}
-}
+'value '+currentSignal.toLowerCase();
 
 setText('trend',trend);
+setText('buyScore',currentBuyScore+'/3');
+setText('sellScore',currentSellScore+'/3');
 
 let entry=null;
 let sl=null;
 let target=null;
 
-if(latestSignal==='BUY'){
-entry=lastPrice;
-sl=entry-latestATR*1.5;
-target=entry+latestATR*3;
+if(currentSignal==='BUY'){
+entry=price;
+sl=price-atr*1.5;
+target=price+atr*3;
 }
 
-if(latestSignal==='SELL'){
-entry=lastPrice;
-sl=entry+latestATR*1.5;
-target=entry-latestATR*3;
+if(currentSignal==='SELL'){
+entry=price;
+sl=price+atr*1.5;
+target=price-atr*3;
 }
 
 setText('entry',entry===null?'Waiting':formatPrice(entry));
@@ -397,10 +397,10 @@ const sellCount=markers.filter(m=>m.text==='SELL').length;
 
 setText(
 'status',
-'Updated successfully • '+timeframe.toUpperCase()+
+'Updated • '+timeframe.toUpperCase()+
 ' • BUY Arrows: '+buyCount+
 ' • SELL Arrows: '+sellCount+
-' • Closed candle confirmation'
+' • Closed candles'
 );
 
 }catch(error){
@@ -414,7 +414,6 @@ busy=false;
 }
 
 function changeTF(tf,button){
-
 timeframe=tf;
 
 document.querySelectorAll('button').forEach(b=>{
@@ -422,7 +421,6 @@ b.classList.remove('active');
 });
 
 button.classList.add('active');
-
 shouldFit=true;
 update();
 }
@@ -435,7 +433,6 @@ width:chartElement.clientWidth
 
 update();
 setInterval(update,15000);
-
 </script>
 </body>
 </html>
