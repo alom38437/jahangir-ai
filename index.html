@@ -429,3 +429,102 @@ setInterval(update,15000);
 </script>
 </body>
 </html>
+
+
+# ⚡ JAHANGIR AI V4.2 SHORT CODE
+
+!pip -q install requests pandas numpy
+
+import requests, pandas as pd, numpy as np, time
+from google.colab import userdata
+
+TOKEN = userdata.get("@JahangirTradingBot")
+CHAT_ID = "8033648084"
+SYMBOL = "BTCUSDT"
+
+def analyze():
+    url = "https://api.binance.com/api/v3/klines"
+    r = requests.get(url, params={
+        "symbol": SYMBOL, "interval": "5m", "limit": 200
+    }, timeout=15)
+    r.raise_for_status()
+
+    df = pd.DataFrame(r.json())
+    for i in [1, 2, 3, 4]:
+        df[i] = pd.to_numeric(df[i])
+
+    df = df.iloc[:-1].copy()
+    c = df[4]
+
+    ema9 = c.ewm(span=9).mean()
+    ema21 = c.ewm(span=21).mean()
+
+    d = c.diff()
+    gain = d.clip(lower=0).ewm(alpha=1/14).mean()
+    loss = (-d.clip(upper=0)).ewm(alpha=1/14).mean()
+    rsi = 100 - 100 / (1 + gain / loss.replace(0, np.nan))
+
+    macd = c.ewm(span=12).mean() - c.ewm(span=26).mean()
+    ms = macd.ewm(span=9).mean()
+
+    high, low = df[2], df[3]
+    tr = pd.concat([high-low, (high-c.shift()).abs(),
+                    (low-c.shift()).abs()], axis=1).max(axis=1)
+    atr = tr.ewm(alpha=1/14).mean()
+
+    i = -1
+    price = float(c.iloc[i])
+    buy = int(ema9.iloc[i] > ema21.iloc[i]) + int(rsi.iloc[i] > 50) + int(macd.iloc[i] > ms.iloc[i])
+    sell = int(ema9.iloc[i] < ema21.iloc[i]) + int(rsi.iloc[i] < 50) + int(macd.iloc[i] < ms.iloc[i])
+
+    signal = "BUY" if buy == 3 else "SELL" if sell == 3 else "WAIT"
+
+    risk = max(float(atr.iloc[i]) * 1.5, price * 0.001)
+    entry = price
+    target = price + 2*risk if signal == "BUY" else price - 2*risk
+    stop = price - risk if signal == "BUY" else price + risk
+
+    print("\n⚡ JAHANGIR AI V4.2")
+    print("BTCUSDT:", round(price, 2))
+    print("SIGNAL:", signal, "| BUY:", buy, "/3 | SELL:", sell, "/3")
+
+    if signal != "WAIT":
+        print("ENTRY:", round(entry, 2))
+        print("TARGET:", round(target, 2))
+        print("STOP LOSS:", round(stop, 2))
+
+    return signal, price, target, stop, buy, sell
+
+last_alert = None
+print("🚀 JAHANGIR AI V4.2 STARTED")
+
+while True:
+    try:
+        signal, price, target, stop, buy, sell = analyze()
+
+        if signal != "WAIT" and signal != last_alert:
+            msg = (
+                f"⚡ JAHANGIR AI V4.2\n"
+                f"BTCUSDT 5m\nSIGNAL: {signal}\n"
+                f"ENTRY: {price:.2f}\n"
+                f"TARGET: {target:.2f}\n"
+                f"STOP LOSS: {stop:.2f}\n"
+                f"BUY: {buy}/3 | SELL: {sell}/3"
+            )
+            requests.post(
+                f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+                data={"chat_id": CHAT_ID, "text": msg},
+                timeout=15
+            ).raise_for_status()
+            print("✅ Telegram Alert Sent")
+
+        last_alert = signal
+        time.sleep(60)
+
+    except KeyboardInterrupt:
+        print("JAHANGIR AI STOPPED")
+        break
+    except Exception as e:
+        print("ERROR:", e)
+        time.sleep(60)
+
