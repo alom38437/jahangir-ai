@@ -5,9 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>Jahangir AI - BTC Predictor</title>
+<title>Jahangir AI - BTC Live Analyzer</title>
 <style>
-:root{color-scheme:dark;--bg:#07111f;--panel:#111f31;--muted:#9fb0c5;--line:#26384e;--green:#20c997;--red:#ff6174;--yellow:#f6c453}
+:root{color-scheme:dark;--panel:#111f31;--muted:#9fb0c5;--line:#26384e;--green:#20c997;--red:#ff6174;--yellow:#f6c453}
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(160deg,#07111f,#0b1828);color:#f5f8fc;font:16px system-ui,Arial}
 header{padding:22px 18px;background:#050b13;border-bottom:1px solid var(--line)}
@@ -27,6 +27,7 @@ main{padding:16px;max-width:650px;margin:auto}
 .metric{background:#0a1625;padding:12px;border-radius:12px}
 .metric b{display:block;font-size:18px;margin-top:5px;overflow-wrap:anywhere}
 button{width:100%;border:0;border-radius:12px;padding:14px;background:#246bdb;color:white;font-weight:800;font-size:16px}
+button:disabled{opacity:.6}
 table{width:100%;border-collapse:collapse}
 td{padding:10px 2px;border-bottom:1px solid var(--line)}
 td:last-child{text-align:right;font-weight:700}
@@ -48,7 +49,8 @@ footer{text-align:center;padding:10px 16px 28px;color:var(--muted);font-size:11p
 <span id="status" class="status">Connecting...</span>
 </div>
 <div id="price" class="price">—</div>
-<div class="row small">
+<div id="tickChange" class="small muted">Binance Live Connecting...</div>
+<div class="row small" style="margin-top:12px">
 <span>5 Minute Analysis</span>
 <span id="updated">—</span>
 </div>
@@ -82,17 +84,23 @@ footer{text-align:center;padding:10px 16px 28px;color:var(--muted);font-size:11p
 </section>
 
 <button id="refresh">अभी अपडेट करें</button>
-<p class="note">Binance Primary API और OKX Backup API। डेटा उपलब्ध न होने पर कोई नकली कीमत नहीं दिखाई जाएगी।</p>
+<p class="note">Live Price: Binance WebSocket. Indicators: Binance API और OKX Backup.</p>
+<p class="note">WebSocket पर नया ट्रेड आने पर कीमत अपडेट होगी। नेटवर्क या एक्सचेंज कनेक्शन उपलब्ध न होने पर Live Price रुक सकती है।</p>
 <p class="note">जोखिम चेतावनी: यह तकनीकी संकेत है, भविष्य की गारंटी या वित्तीय सलाह नहीं। पहले Demo में जाँचें।</p>
 </main>
 
-<footer>Jahangir AI • BTC Predictor • Demo Only</footer>
+<footer>Jahangir AI • BTC Live Analyzer • Demo Only</footer>
 
 <script>
 const $ = id => document.getElementById(id);
 const fmt = n => Number(n).toLocaleString("en-US",{
  minimumFractionDigits:2,maximumFractionDigits:2
 });
+
+let previousLivePrice = null;
+let liveSocket = null;
+let reconnectTimer = null;
+let manualClose = false;
 
 function ema(values,period){
  const k=2/(period+1);
@@ -111,6 +119,7 @@ function rsi(values,period=14){
   else losses-=change;
  }
  if(losses===0)return 100;
+ if(gains===0)return 0;
  const rs=gains/losses;
  return 100-(100/(1+rs));
 }
@@ -148,14 +157,16 @@ async function getCandles(){
   const data=await fetchWithTimeout(
    "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100"
   );
-  if(!Array.isArray(data)||data.length<30)throw new Error("Binance data unavailable");
+  if(!Array.isArray(data)||data.length<30){
+   throw new Error("Binance data unavailable");
+  }
   return {
    data:data.map(c=>({
-    time:c[0],high:+c[2],low:+c[3],close:+c[4]
+    high:+c[2],low:+c[3],close:+c[4]
    })),
    source:"BINANCE"
   };
- }catch(binanceError){
+ }catch(error){
   const data=await fetchWithTimeout(
    "https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=5m&limit=100"
   );
@@ -164,7 +175,7 @@ async function getCandles(){
   }
   return {
    data:data.data.slice().reverse().map(c=>({
-    time:c[0],high:+c[2],low:+c[3],close:+c[4]
+    high:+c[2],low:+c[3],close:+c[4]
    })),
    source:"OKX BACKUP"
   };
@@ -218,7 +229,6 @@ async function load(){
    css="down";
   }
 
-  $("price").textContent="$"+fmt(last);
   $("signal").textContent=direction;
   $("signal").className="signal "+css;
 
@@ -244,7 +254,10 @@ async function load(){
   $("strength").textContent=Math.abs(score)+"/3";
   $("source").textContent=result.source;
   $("updated").textContent=new Date().toLocaleTimeString("en-IN");
-  $("status").textContent="LIVE • "+result.source;
+
+  if(!liveSocket||liveSocket.readyState!==WebSocket.OPEN){
+   $("status").textContent="CANDLES • "+result.source;
+  }
 
  }catch(error){
   $("status").textContent="DATA ERROR";
@@ -256,62 +269,76 @@ async function load(){
  }
 }
 
+function connectLivePrice(){
+ if(liveSocket && (
+  liveSocket.readyState===WebSocket.OPEN ||
+  liveSocket.readyState===WebSocket.CONNECTING
+ ))return;
+
+ $("tickChange").textContent="Binance Live Connecting...";
+
+ try{
+  liveSocket=new WebSocket(
+   "wss://stream.binance.com:9443/ws/btcusdt@trade"
+  );
+
+  liveSocket.onopen=()=>{
+   $("status").textContent="LIVE • BINANCE WS";
+   $("tickChange").textContent="🟢 Binance Live Connected";
+  };
+
+  liveSocket.onmessage=(event)=>{
+   try{
+    const trade=JSON.parse(event.data);
+    const price=Number(trade.p);
+    if(!Number.isFinite(price))return;
+
+    $("price").textContent="$"+fmt(price);
+
+    if(previousLivePrice!==null){
+     const difference=price-previousLivePrice;
+     const arrow=difference>0?"▲":difference<0?"▼":"—";
+     const sign=difference>0?"+":"";
+
+     $("tickChange").textContent=
+      arrow+" "+sign+fmt(difference)+" USD • LIVE";
+
+     $("tickChange").style.color=
+      difference>0?"#20c997":
+      difference<0?"#ff6174":"#9fb0c5";
+    }
+
+    previousLivePrice=price;
+   }catch(error){
+    $("tickChange").textContent="Live data reading error";
+   }
+  };
+
+  liveSocket.onerror=()=>{
+   $("tickChange").textContent="Live connection error";
+  };
+
+  liveSocket.onclose=()=>{
+   $("status").textContent="RECONNECTING...";
+   $("tickChange").textContent="Reconnecting to Binance...";
+   if(!manualClose){
+    clearTimeout(reconnectTimer);
+    reconnectTimer=setTimeout(connectLivePrice,3000);
+   }
+  };
+
+ }catch(error){
+  $("tickChange").textContent="WebSocket unavailable";
+  clearTimeout(reconnectTimer);
+  reconnectTimer=setTimeout(connectLivePrice,5000);
+ }
+}
+
 $("refresh").addEventListener("click",load);
+
+connectLivePrice();
 load();
 setInterval(load,30000);
 </script>
 </body>
 </html>
-<div id="price" class="price">—</div>
-$("refresh").addEventListener("click",load);
-let previousLivePrice = null;
-let liveSocket;
-
-function connectLivePrice(){
-  liveSocket = new WebSocket(
-    "wss://stream.binance.com:9443/ws/btcusdt@trade"
-  );
-
-  liveSocket.onopen = () => {
-    $("tickChange").textContent = "🟢 Binance Live Trade Connected";
-  };
-
-  liveSocket.onmessage = (event) => {
-    const trade = JSON.parse(event.data);
-    const price = Number(trade.p);
-
-    if (!Number.isFinite(price)) return;
-
-    $("price").textContent = "$" + fmt(price);
-
-    if (previousLivePrice !== null) {
-      const difference = price - previousLivePrice;
-      const arrow = difference > 0 ? "▲" :
-                    difference < 0 ? "▼" : "—";
-
-      $("tickChange").textContent =
-        arrow + " " + (difference > 0 ? "+" : "") +
-        difference.toFixed(2) + " USD • LIVE";
-
-      $("tickChange").style.color =
-        difference > 0 ? "#20c997" :
-        difference < 0 ? "#ff6174" : "#9fb0c5";
-    }
-
-    previousLivePrice = price;
-  };
-
-  liveSocket.onclose = () => {
-    $("tickChange").textContent = "Reconnecting...";
-    setTimeout(connectLivePrice, 3000);
-  };
-
-  liveSocket.onerror = () => {
-    $("tickChange").textContent = "Live connection error";
-    liveSocket.close();
-  };
-}
-
-connectLivePrice();
-         
-
