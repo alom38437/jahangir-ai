@@ -1,111 +1,322 @@
 
- //@version=6
-indicator("Jahangir AI V5 PRO", overlay=true, max_labels_count=500)
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jahangir AI V5 PRO</title>
 
-// SETTINGS
-fastLen = input.int(9, "EMA Fast")
-slowLen = input.int(21, "EMA Slow")
-rsiLen = input.int(14, "RSI Length")
-atrLen = input.int(14, "ATR Length")
-rr = input.float(2.0, "Risk Reward", minval=1.0)
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 
-// INDICATORS
-emaFast = ta.ema(close, fastLen)
-emaSlow = ta.ema(close, slowLen)
-rsi = ta.rsi(close, rsiLen)
-[macdLine, signalLine, hist] = ta.macd(close, 12, 26, 9)
-atr = ta.atr(atrLen)
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080f1d;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:15px;background:#101d30}
+header h2{color:#00e5a0}
+.panel{margin:12px;padding:14px;background:#111d30;border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#1b2a40;padding:12px;border-radius:9px}
+.value{font-size:20px;font-weight:bold;margin-top:8px}
+.buy{color:#00e676}
+.sell{color:#ff5252}
+.wait{color:#ffca28}
+button{background:#087e69;color:white;border:0;padding:10px 15px;border-radius:7px;margin:3px}
+button.active{background:#00c58a;color:#001b15}
+#chart{height:420px;width:100%}
+.info{color:#9db1ca;font-size:12px}
+</style>
+</head>
 
-// 15 MINUTE CONFIRMATION
-htfFast = request.security(syminfo.tickerid, "15", ta.ema(close, 9)[1])
-htfSlow = request.security(syminfo.tickerid, "15", ta.ema(close, 21)[1])
+<body>
 
-htfBull = htfFast > htfSlow
-htfBear = htfFast < htfSlow
+<header>
+<h2>⚡ JAHANGIR AI V5 PRO</h2>
+<p>BTCUSDT LIVE ANALYZER</p>
+</header>
 
-// SIGNAL CONDITIONS
-buyCondition =
-     ta.crossover(emaFast, emaSlow) and
-     rsi > 50 and
-     macdLine > signalLine and
-     htfBull
+<div class="panel">
+<div class="grid">
+<div class="card">BTC PRICE<div id="price" class="value">Loading...</div></div>
+<div class="card">SIGNAL<div id="signal" class="value wait">WAIT</div></div>
+<div class="card">ENTRY<div id="entry" class="value">--</div></div>
+<div class="card">STOP LOSS<div id="sl" class="value sell">--</div></div>
+<div class="card">TARGET<div id="target" class="value buy">--</div></div>
+<div class="card">15M TREND<div id="trend" class="value">--</div></div>
+</div>
+</div>
 
-sellCondition =
-     ta.crossunder(emaFast, emaSlow) and
-     rsi < 50 and
-     macdLine < signalLine and
-     htfBear
+<div class="panel">
+<h3>📊 LIVE BTCUSDT CHART</h3>
+<button onclick="changeTF('1m',this)">1M</button>
+<button class="active" onclick="changeTF('5m',this)">5M</button>
+<button onclick="changeTF('15m',this)">15M</button>
+<button onclick="changeTF('1h',this)">1H</button>
+<div id="chart"></div>
+<p class="info">Green Arrow = BUY | Red Arrow = SELL</p>
+<p id="status">Connecting to Binance...</p>
+</div>
 
-// CLOSED CANDLE CONFIRMATION
-buySignal = buyCondition and barstate.isconfirmed
-sellSignal = sellCondition and barstate.isconfirmed
+<script>
+const chartElement=document.getElementById('chart');
 
-// ENTRY / SL / TARGET
-var float entry = na
-var float stop = na
-var float target = na
-var string direction = "WAIT"
+const chart=LightweightCharts.createChart(chartElement,{
+width:chartElement.clientWidth,
+height:420,
+layout:{
+background:{color:'#111d30'},
+textColor:'#ffffff'
+},
+grid:{
+vertLines:{color:'#243247'},
+horzLines:{color:'#243247'}
+},
+timeScale:{timeVisible:true,secondsVisible:false},
+rightPriceScale:{borderColor:'#35445a'}
+});
 
-if buySignal
-    entry := close
-    stop := close - atr * 1.5
-    target := close + (entry - stop) * rr
-    direction := "BUY"
+const candles=chart.addCandlestickSeries({
+upColor:'#00e676',
+downColor:'#ff5252',
+borderUpColor:'#00e676',
+borderDownColor:'#ff5252',
+wickUpColor:'#00e676',
+wickDownColor:'#ff5252'
+});
 
-if sellSignal
-    entry := close
-    stop := close + atr * 1.5
-    target := close - (stop - entry) * rr
-    direction := "SELL"
+const ema9Line=chart.addLineSeries({
+color:'#00e676',lineWidth:2
+});
 
-// EMA LINES
-plot(emaFast, "EMA 9", color=color.lime, linewidth=2)
-plot(emaSlow, "EMA 21", color=color.red, linewidth=2)
+const ema21Line=chart.addLineSeries({
+color:'#ff5252',lineWidth:2
+});
 
-// BUY / SELL LABELS
-plotshape(buySignal, title="BUY",
-     style=shape.labelup,
-     location=location.belowbar,
-     color=color.green,
-     text="BUY",
-     textcolor=color.white)
+let timeframe='5m';
+let busy=false;
 
-plotshape(sellSignal, title="SELL",
-     style=shape.labeldown,
-     location=location.abovebar,
-     color=color.red,
-     text="SELL",
-     textcolor=color.white)
+function EMA(data,period){
+let k=2/(period+1);
+let result=[];
+let value=data[0];
 
-// TRADE LEVELS
-plot(entry, "ENTRY", color=color.blue, linewidth=2,
-     style=plot.style_linebr)
-plot(stop, "STOP LOSS", color=color.red, linewidth=2,
-     style=plot.style_linebr)
-plot(target, "TARGET", color=color.green, linewidth=2,
-     style=plot.style_linebr)
+for(let i=0;i<data.length;i++){
+if(i>0)value=data[i]*k+value*(1-k);
+result.push(value);
+}
+return result;
+}
 
-// DASHBOARD
-var table dash = table.new(position.top_right, 2, 6,
-     bgcolor=color.black, border_width=1)
+function RSI(data,period=14){
+let gains=0,losses=0;
+for(let i=data.length-period;i<data.length;i++){
+let diff=data[i]-data[i-1];
+if(diff>0)gains+=diff;
+else losses-=diff;
+}
+if(losses===0)return 100;
+return 100-(100/(1+gains/losses));
+}
 
-if barstate.islast
-    table.cell(dash, 0, 0, "JAHANGIR AI V5", text_color=color.white)
-    table.cell(dash, 1, 0, direction,
-         text_color=direction == "BUY" ? color.lime :
-         direction == "SELL" ? color.red : color.yellow)
-    table.cell(dash, 0, 1, "RSI", text_color=color.white)
-    table.cell(dash, 1, 1, str.tostring(rsi, "#.##"), text_color=color.white)
-    table.cell(dash, 0, 2, "ENTRY", text_color=color.white)
-    table.cell(dash, 1, 2, na(entry) ? "Waiting" : str.tostring(entry, format.mintick), text_color=color.aqua)
-    table.cell(dash, 0, 3, "STOP LOSS", text_color=color.white)
-    table.cell(dash, 1, 3, na(stop) ? "Waiting" : str.tostring(stop, format.mintick), text_color=color.red)
-    table.cell(dash, 0, 4, "TARGET", text_color=color.white)
-    table.cell(dash, 1, 4, na(target) ? "Waiting" : str.tostring(target, format.mintick), text_color=color.lime)
-    table.cell(dash, 0, 5, "15M TREND", text_color=color.white)
-    table.cell(dash, 1, 5, htfBull ? "BULLISH" : htfBear ? "BEARISH" : "NEUTRAL", text_color=color.white)
+function ATR(data,period=14){
+let sum=0;
+for(let i=data.length-period;i<data.length;i++){
+let c=data[i],p=data[i-1];
+sum+=Math.max(c.high-c.low,
+Math.abs(c.high-p.close),
+Math.abs(c.low-p.close));
+}
+return sum/period;
+}
 
-// ALERTS
-alertcondition(buySignal, "Jahangir BUY", "BUY BTCUSDT")
-alertcondition(sellSignal, "Jahangir SELL", "SELL BTCUSDT")
-      
+async function getData(interval){
+const hosts=[
+'https://api.binance.com',
+'https://api1.binance.com',
+'https://api2.binance.com'
+];
+
+let lastError;
+
+for(const host of hosts){
+try{
+const response=await fetch(
+host+'/api/v3/klines?symbol=BTCUSDT&interval='+interval+'&limit=200'
+);
+if(!response.ok)throw Error('HTTP '+response.status);
+
+const raw=await response.json();
+
+return raw.map(x=>({
+time:Math.floor(x[0]/1000),
+open:Number(x[1]),
+high:Number(x[2]),
+low:Number(x[3]),
+close:Number(x[4])
+}));
+}catch(error){lastError=error;}
+}
+throw lastError||Error('Market data unavailable');
+}
+
+function setText(id,value){
+document.getElementById(id).textContent=value;
+}
+
+function formatPrice(value){
+return value==null?'--':value.toFixed(2);
+}
+
+async function update(){
+if(busy)return;
+busy=true;
+
+try{
+const [data,data15]=await Promise.all([
+getData(timeframe),
+getData('15m')
+]);
+
+if(data.length<50||data15.length<30)
+throw Error('Not enough market candles');
+
+const closes=data.map(x=>x.close);
+const closes15=data15.map(x=>x.close);
+
+const e9=EMA(closes,9);
+const e21=EMA(closes,21);
+const h9=EMA(closes15,9);
+const h21=EMA(closes15,21);
+
+const last=data.length-2;
+const previous=last-1;
+const rsi=RSI(closes.slice(0,last+1));
+const atr=ATR(data.slice(0,last+1));
+
+const fastMACD=EMA(closes.slice(0,last+1),12);
+const slowMACD=EMA(closes.slice(0,last+1),26);
+const macd=fastMACD.map((v,i)=>v-slowMACD[i]);
+const macdSignal=EMA(macd,9);
+
+candles.setData(data);
+
+ema9Line.setData(data.map((x,i)=>({
+time:x.time,value:e9[i]
+})));
+
+ema21Line.setData(data.map((x,i)=>({
+time:x.time,value:e21[i]
+})));
+
+const closedTime=data[last].time+intervalSeconds(timeframe);
+let hIndex=-1;
+
+for(let j=0;j<data15.length;j++){
+if(data15[j].time+900<=closedTime)hIndex=j;
+else break;
+}
+
+const htfBull=hIndex>=21&&h9[hIndex]>h21[hIndex];
+const htfBear=hIndex>=21&&h9[hIndex]<h21[hIndex];
+
+const buy=e9[last]>e21[last]&&
+e9[previous]<=e21[previous]&&
+rsi>50&&macd[last]>macdSignal[last]&&htfBull;
+
+const sell=e9[last]<e21[last]&&
+e9[previous]>=e21[previous]&&
+rsi<50&&macd[last]<macdSignal[last]&&htfBear;
+
+const signal=buy?'BUY':sell?'SELL':'WAIT';
+
+const markers=[];
+
+for(let i=27;i<=last;i++){
+let hi=-1;
+const candleClose=data[i].time+intervalSeconds(timeframe);
+
+for(let j=0;j<data15.length;j++){
+if(data15[j].time+900<=candleClose)hi=j;
+else break;
+}
+if(hi<21)continue;
+
+const bull=h9[hi]>h21[hi];
+const bear=h9[hi]<h21[hi];
+
+const oldBuy=e9[i]>e21[i]&&
+e9[i-1]<=e21[i-1]&&
+RSI(closes.slice(0,i+1))>50&&
+macd[i]>macdSignal[i]&&bull;
+
+const oldSell=e9[i]<e21[i]&&
+e9[i-1]>=e21[i-1]&&
+RSI(closes.slice(0,i+1))<50&&
+macd[i]<macdSignal[i]&&bear;
+
+if(oldBuy)markers.push({
+time:data[i].time,
+position:'belowBar',
+color:'#00e676',
+shape:'arrowUp',
+text:'BUY'
+});
+
+if(oldSell)markers.push({
+time:data[i].time,
+position:'aboveBar',
+color:'#ff4545',
+shape:'arrowDown',
+text:'SELL'
+});
+}
+
+candles.setMarkers(markers);
+
+setText('price','$'+formatPrice(data[last].close));
+setText('signal',signal);
+document.getElementById('signal').className='value '+signal.toLowerCase();
+
+setText('trend',htfBull?'BULLISH':htfBear?'BEARISH':'NEUTRAL');
+
+let entry=data[last].close;
+let sl=signal==='BUY'?entry-atr*1.5:
+signal==='SELL'?entry+atr*1.5:null;
+let target=signal==='BUY'?entry+atr*3:
+signal==='SELL'?entry-atr*3:null;
+
+setText('entry',signal==='WAIT'?'Waiting':formatPrice(entry));
+setText('sl',sl===null?'--':formatPrice(sl));
+setText('target',target===null?'--':formatPrice(target));
+
+setText('status','Updated successfully • Closed candle confirmation');
+
+}catch(error){
+setText('status','DATA ERROR: '+error.message);
+console.error(error);
+}finally{
+busy=false;
+}
+}
+
+function intervalSeconds(tf){
+return tf==='1m'?60:tf==='5m'?300:
+tf==='15m'?900:3600;
+}
+
+function changeTF(tf,button){
+timeframe=tf;
+document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+button.classList.add('active');
+update();
+}
+
+window.addEventListener('resize',()=>{
+chart.applyOptions({width:chartElement.clientWidth});
+});
+
+update();
+setInterval(update,15000);
+</script>
+
+</body>
+</html>
