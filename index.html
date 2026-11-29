@@ -262,3 +262,56 @@ setInterval(load,30000);
 </script>
 </body>
 </html>
+<div id="price" class="price">—</div>
+$("refresh").addEventListener("click",load);
+let previousLivePrice = null;
+let liveSocket;
+
+function connectLivePrice(){
+  liveSocket = new WebSocket(
+    "wss://stream.binance.com:9443/ws/btcusdt@trade"
+  );
+
+  liveSocket.onopen = () => {
+    $("tickChange").textContent = "🟢 Binance Live Trade Connected";
+  };
+
+  liveSocket.onmessage = (event) => {
+    const trade = JSON.parse(event.data);
+    const price = Number(trade.p);
+
+    if (!Number.isFinite(price)) return;
+
+    $("price").textContent = "$" + fmt(price);
+
+    if (previousLivePrice !== null) {
+      const difference = price - previousLivePrice;
+      const arrow = difference > 0 ? "▲" :
+                    difference < 0 ? "▼" : "—";
+
+      $("tickChange").textContent =
+        arrow + " " + (difference > 0 ? "+" : "") +
+        difference.toFixed(2) + " USD • LIVE";
+
+      $("tickChange").style.color =
+        difference > 0 ? "#20c997" :
+        difference < 0 ? "#ff6174" : "#9fb0c5";
+    }
+
+    previousLivePrice = price;
+  };
+
+  liveSocket.onclose = () => {
+    $("tickChange").textContent = "Reconnecting...";
+    setTimeout(connectLivePrice, 3000);
+  };
+
+  liveSocket.onerror = () => {
+    $("tickChange").textContent = "Live connection error";
+    liveSocket.close();
+  };
+}
+
+connectLivePrice();
+         
+
