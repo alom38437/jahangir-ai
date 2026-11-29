@@ -1,15 +1,16 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111f">
-<title>Jahangir AI V2 - BTC Analyzer</title>
+<title>Jahangir AI V3 Strict</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07111f;color:#f5f8fc;font:16px Arial,sans-serif}
+body{margin:0;background:#07111f;color:#f5f8fc;font:16px Arial}
 header{padding:20px;background:#050b13;border-bottom:1px solid #26384e}
-h1{margin:0;font-size:25px}
+h1{margin:0;font-size:24px}
 header p,.muted{color:#9fb0c5}
 main{padding:15px;max-width:650px;margin:auto}
 .card{background:#111f31;border:1px solid #26384e;border-radius:15px;padding:16px;margin-bottom:14px}
@@ -18,49 +19,60 @@ main{padding:15px;max-width:650px;margin:auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .metric{background:#0a1625;padding:12px;border-radius:10px}
 .metric b{display:block;margin-top:6px;font-size:18px}
-.signal{text-align:center;font-size:28px;font-weight:bold;padding:15px;border-radius:12px;background:#42371b;color:#f6c453}
+.signal{text-align:center;font-size:28px;font-weight:bold;padding:16px;border-radius:12px;background:#42371b;color:#f6c453}
 .up{background:#10382f;color:#20c997}
 .down{background:#421d2a;color:#ff6174}
 button{width:100%;padding:14px;border:0;border-radius:10px;background:#246bdb;color:white;font-size:16px;font-weight:bold}
 table{width:100%;border-collapse:collapse}
 td{padding:10px 2px;border-bottom:1px solid #26384e}
 td:last-child{text-align:right;font-weight:bold}
-.small{font-size:12px;color:#9fb0c5}
+.small{font-size:12px;color:#9fb0c5;line-height:1.5}
 footer{text-align:center;color:#9fb0c5;padding:20px;font-size:12px}
+.check{padding:7px 0;border-bottom:1px solid #26384e}
 </style>
 </head>
 <body>
 <header>
-<h1>⚡ Jahangir AI V2</h1>
-<p>BTCUSDT • 5 Minute UP / DOWN Analyzer</p>
+<h1>⚡ Jahangir AI V3</h1>
+<p>BTCUSDT • 5m + 15m • STRICT MODE</p>
 </header>
-
 <main>
+
 <section class="card">
 <div class="row">
 <span class="muted">BTC / USDT LIVE PRICE</span>
 <span id="status" class="small">Connecting...</span>
 </div>
-<div class="price" id="price">Loading...</div>
+<div id="price" class="price">Loading...</div>
 <div id="tick" class="small">Binance WebSocket Connecting...</div>
 </section>
 
 <section class="card">
-<div class="muted">AI MARKET SIGNAL</div>
+<div class="muted">STRICT MARKET SIGNAL</div>
 <div id="signal" class="signal" style="margin-top:12px">WAIT</div>
 <p id="reason" class="small">डेटा का इंतज़ार...</p>
 <div class="row">
-<span class="muted">Signal Strength</span>
-<b id="strength">0/3</b>
+<span class="muted">Confirmed Conditions</span>
+<b id="strength">0/6</b>
 </div>
 </section>
 
 <section class="card">
+<h3>Signal Confirmation</h3>
+<div id="checks" class="small">
+<div class="check">डेटा लोड हो रहा है...</div>
+</div>
+</section>
+
+<section class="card">
+<h3>Indicators</h3>
 <div class="grid">
-<div class="metric">EMA 9<b id="ema9">—</b></div>
-<div class="metric">EMA 21<b id="ema21">—</b></div>
-<div class="metric">RSI 14<b id="rsi">—</b></div>
-<div class="metric">MACD<b id="macd">—</b></div>
+<div class="metric">5m EMA 9<b id="ema9">—</b></div>
+<div class="metric">5m EMA 21<b id="ema21">—</b></div>
+<div class="metric">5m RSI 14<b id="rsi">—</b></div>
+<div class="metric">5m MACD<b id="macd">—</b></div>
+<div class="metric">15m EMA 9<b id="ema15a">—</b></div>
+<div class="metric">15m EMA 21<b id="ema15b">—</b></div>
 </div>
 </section>
 
@@ -70,29 +82,26 @@ footer{text-align:center;color:#9fb0c5;padding:20px;font-size:12px}
 <tr><td>Entry</td><td id="entry">—</td></tr>
 <tr><td>Target</td><td id="target">—</td></tr>
 <tr><td>Stop Loss</td><td id="sl">—</td></tr>
+<tr><td>Risk / Reward</td><td>1 : 1.5</td></tr>
 <tr><td>Data Source</td><td id="source">—</td></tr>
 </table>
-<p class="small">ये Demo अनुमान हैं, वास्तविक ट्रेड ऑर्डर नहीं।</p>
+<p class="small">ये अनुमानित Demo Levels हैं, वास्तविक ट्रेड ऑर्डर नहीं।</p>
 </section>
 
 <section class="card">
 <h3>Signal History</h3>
-<div id="history" class="small">अभी कोई नया सिग्नल नहीं।</div>
+<div id="history" class="small">अभी कोई सिग्नल नहीं।</div>
 </section>
 
 <button onclick="refreshData()">अभी अपडेट करें</button>
-<p class="small">Live Price: Binance WebSocket. Indicators: Binance API / OKX Backup.</p>
-<p class="small">यह तकनीकी विश्लेषण है, मुनाफे की गारंटी नहीं। पहले Demo में जाँचें।</p>
+<p class="small">5m Indicators + 15m Trend + Volume Confirmation. अपडेट हर 30 सेकंड।</p>
+<p class="small">Strict Mode भी गलत सिग्नल दे सकता है। कोई गारंटीड प्रॉफिट या 100% सटीकता नहीं। पहले Backtest और Demo करें।</p>
 </main>
-
-<footer>Jahangir AI V2 • Demo Only</footer>
+<footer>Jahangir AI V3 • Strict Demo System</footer>
 
 <script>
 const $=id=>document.getElementById(id);
-let socket=null;
-let lastSignal="";
-let historyItems=[];
-let candles=[];
+let socket=null,lastSignal="",historyItems=[];
 
 function fmt(n){
  return Number(n).toLocaleString("en-US",{
@@ -100,106 +109,143 @@ function fmt(n){
  });
 }
 
-function ema(values,period){
- let k=2/(period+1),result=values[0];
- for(let i=1;i<values.length;i++)
-  result=values[i]*k+result*(1-k);
- return result;
+function ema(a,p){
+ let k=2/(p+1),v=a[0];
+ for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);
+ return v;
 }
 
-function rsi(values,period=14){
- let gain=0,loss=0;
- for(let i=values.length-period;i<values.length;i++){
-  let d=values[i]-values[i-1];
-  if(d>0)gain+=d;
-  else loss-=d;
+function rsi(a,p=14){
+ let g=0,l=0;
+ for(let i=a.length-p;i<a.length;i++){
+  let d=a[i]-a[i-1];
+  if(d>0)g+=d;else l-=d;
  }
- if(loss===0)return 100;
- if(gain===0)return 0;
- return 100-100/(1+gain/loss);
+ if(l===0)return 100;
+ if(g===0)return 0;
+ return 100-100/(1+g/l);
 }
 
-function macd(values){
- let a=[],b=[];
- for(let i=0;i<values.length;i++){
-  a.push(ema(values.slice(0,i+1),12));
-  b.push(ema(values.slice(0,i+1),26));
+function macdData(a){
+ let fast=[],slow=[];
+ for(let i=0;i<a.length;i++){
+  fast.push(ema(a.slice(0,i+1),12));
+  slow.push(ema(a.slice(0,i+1),26));
  }
- return a[a.length-1]-b[b.length-1];
+ let line=fast.map((v,i)=>v-slow[i]);
+ let signal=ema(line.slice(-9),9);
+ return {line:line[line.length-1],signal};
 }
 
-async function getCandles(){
+async function getCandles(interval){
  let urls=[
-  "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100",
-  "https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=5m&limit=100"
+  "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval="+interval+"&limit=100",
+  "https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar="+interval+"&limit=100"
  ];
  for(let i=0;i<urls.length;i++){
   try{
    let r=await fetch(urls[i],{cache:"no-store"});
    if(!r.ok)throw Error("API error");
-   let d=await r.json();
-   let closes;
+   let d=await r.json(),rows;
    if(i===0){
-    closes=d.map(x=>Number(x[4]));
+    rows=d.map(x=>({c:+x[4],v:+x[5]}));
    }else{
     if(d.code!=="0")throw Error("OKX error");
-    closes=d.data.slice().reverse().map(x=>Number(x[4]));
+    rows=d.data.slice().reverse().map(x=>({c:+x[4],v:+x[5]}));
    }
-   if(closes.length<30)throw Error("Not enough data");
-   return {closes,source:i===0?"BINANCE":"OKX BACKUP"};
+   if(rows.length<35)throw Error("Insufficient data");
+   return {rows,source:i===0?"BINANCE":"OKX BACKUP"};
   }catch(e){}
  }
- throw Error("Binance और OKX डेटा उपलब्ध नहीं");
+ throw Error(interval+" candle data unavailable");
 }
 
-function updateSignal(data,price){
- let v=data.closes;
- let e9=ema(v,9),e21=ema(v,21);
- let rv=rsi(v),m=macd(v);
- let up=0,down=0;
- if(e9>e21)up++;else down++;
- if(rv>50)up++;else if(rv<50)down++;
- if(m>0)up++;else down++;
+function check(label,ok){
+ return '<div class="check">'+(ok?"✅ ":"❌ ")+label+'</div>';
+}
 
- let signal="WAIT",reason="इंडिकेटर एकमत नहीं हैं।";
- if(up===3){
-  signal="UP";
-  reason="तीनों इंडिकेटर UP की पुष्टि कर रहे हैं।";
- }else if(down===3){
-  signal="DOWN";
-  reason="तीनों इंडिकेटर DOWN की पुष्टि कर रहे हैं।";
- }
+function updateAnalysis(five,fifteen,price){
+ let a=five.rows,b=fifteen.rows;
+ let closes=a.map(x=>x.c);
+ let e9=ema(closes,9),e21=ema(closes,21);
+ let rv=rsi(closes),m=macdData(closes);
+ let trend9=ema(b.map(x=>x.c),9);
+ let trend21=ema(b.map(x=>x.c),21);
+ let avgVol=a.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20;
+ let volume=a[a.length-1].v>avgVol;
+
+ let tests=[
+  e9>e21,
+  rv>55,
+  m.line>m.signal && m.line>0,
+  volume,
+  trend9>trend21,
+  closes[closes.length-1]>e9
+ ];
+ let downTests=[
+  e9<e21,
+  rv<45,
+  m.line<m.signal && m.line<0,
+  volume,
+  trend9<trend21,
+  closes[closes.length-1]<e9
+ ];
+
+ let up=tests.filter(Boolean).length;
+ let down=downTests.filter(Boolean).length;
+ let signal="WAIT";
+ if(up===6)signal="UP";
+ else if(down===6)signal="DOWN";
 
  $("ema9").textContent=fmt(e9);
  $("ema21").textContent=fmt(e21);
  $("rsi").textContent=rv.toFixed(2);
- $("macd").textContent=m.toFixed(2);
+ $("macd").textContent=m.line.toFixed(2);
+ $("ema15a").textContent=fmt(trend9);
+ $("ema15b").textContent=fmt(trend21);
+
  $("signal").textContent=signal;
  $("signal").className="signal "+(signal==="UP"?"up":signal==="DOWN"?"down":"");
- $("reason").textContent=reason;
- $("strength").textContent=Math.max(up,down)+"/3";
- $("source").textContent=data.source;
+ $("strength").textContent=Math.max(up,down)+"/6";
 
- let entry=price||v[v.length-1];
+ let labels=[
+  "5m EMA 9 / EMA 21",
+  "5m RSI Confirmation",
+  "5m MACD Confirmation",
+  "5m Volume Confirmation",
+  "15m Trend Confirmation",
+  "5m Price Above / Below EMA 9"
+ ];
+ let selected=signal==="DOWN"?downTests:tests;
+ $("checks").innerHTML=labels.map((x,i)=>check(x,selected[i])).join("");
+
+ $("reason").textContent=signal==="WAIT"
+  ?"सभी 6 शर्तें एक दिशा में नहीं हैं। WAIT बेहतर है।"
+  :signal==="UP"
+  ?"सभी 6 शर्तें UP की पुष्टि कर रही हैं।"
+  :"सभी 6 शर्तें DOWN की पुष्टि कर रही हैं।";
+
+ let entry=price||closes[closes.length-1];
  $("entry").textContent="$"+fmt(entry);
-
  if(signal==="UP"){
-  $("target").textContent="$"+fmt(entry*1.003);
-  $("sl").textContent="$"+fmt(entry*0.998);
+  $("target").textContent="$"+fmt(entry*1.0045);
+  $("sl").textContent="$"+fmt(entry*0.997);
  }else if(signal==="DOWN"){
-  $("target").textContent="$"+fmt(entry*0.997);
-  $("sl").textContent="$"+fmt(entry*1.002);
+  $("target").textContent="$"+fmt(entry*0.9955);
+  $("sl").textContent="$"+fmt(entry*1.003);
  }else{
   $("target").textContent="—";
   $("sl").textContent="—";
  }
 
+ $("source").textContent=five.source+" / "+fifteen.source;
+
  if(signal!==lastSignal){
   lastSignal=signal;
   if(signal!=="WAIT"){
    historyItems.unshift(new Date().toLocaleTimeString()+" — "+signal+" — $"+fmt(entry));
-   historyItems=historyItems.slice(0,8);
-   $("history").innerHTML=historyItems.map(x=>"<p>"+x+"</p>").join("");
+   historyItems=historyItems.slice(0,10);
+   $("history").textContent=historyItems.join("\n");
   }
  }
 }
@@ -207,9 +253,11 @@ function updateSignal(data,price){
 async function refreshData(){
  try{
   $("status").textContent="Loading...";
-  let data=await getCandles();
-  candles=data.closes;
-  updateSignal(data,Number($("price").dataset.price)||candles[candles.length-1]);
+  let [five,fifteen]=await Promise.all([
+   getCandles("5m"),getCandles("15m")
+  ]);
+  let price=Number($("price").dataset.price)||0;
+  updateAnalysis(five,fifteen,price);
   $("status").textContent="Indicators Updated";
  }catch(e){
   $("status").textContent="Data Error";
@@ -219,12 +267,10 @@ async function refreshData(){
 
 function connectSocket(){
  try{
-  if(socket)socket.close();
   socket=new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@trade");
   socket.onopen=()=>{$("tick").textContent="Binance Live Connected";};
   socket.onmessage=e=>{
-   let d=JSON.parse(e.data);
-   let p=Number(d.p);
+   let d=JSON.parse(e.data),p=Number(d.p);
    if(!Number.isFinite(p))return;
    $("price").textContent="$"+fmt(p);
    $("price").dataset.price=p;
