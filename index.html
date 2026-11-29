@@ -1,51 +1,111 @@
 
  //@version=6
-indicator("Jahangir AI V4 - BUY SELL Signals", overlay=true)
+indicator("Jahangir AI V5 PRO", overlay=true, max_labels_count=500)
 
-// Settings
-fastEMA = input.int(9, "Fast EMA")
-slowEMA = input.int(21, "Slow EMA")
-rsiLength = input.int(14, "RSI Length")
+// SETTINGS
+fastLen = input.int(9, "EMA Fast")
+slowLen = input.int(21, "EMA Slow")
+rsiLen = input.int(14, "RSI Length")
+atrLen = input.int(14, "ATR Length")
+rr = input.float(2.0, "Risk Reward", minval=1.0)
 
-// Indicators
-ema9 = ta.ema(close, fastEMA)
-ema21 = ta.ema(close, slowEMA)
-rsiValue = ta.rsi(close, rsiLength)
+// INDICATORS
+emaFast = ta.ema(close, fastLen)
+emaSlow = ta.ema(close, slowLen)
+rsi = ta.rsi(close, rsiLen)
+[macdLine, signalLine, hist] = ta.macd(close, 12, 26, 9)
+atr = ta.atr(atrLen)
 
-// Trend
-bullish = ema9 > ema21
-bearish = ema9 < ema21
+// 15 MINUTE CONFIRMATION
+htfFast = request.security(syminfo.tickerid, "15", ta.ema(close, 9)[1])
+htfSlow = request.security(syminfo.tickerid, "15", ta.ema(close, 21)[1])
 
-// BUY and SELL conditions
-buySignal = ta.crossover(ema9, ema21) and rsiValue > 50
-sellSignal = ta.crossunder(ema9, ema21) and rsiValue < 50
+htfBull = htfFast > htfSlow
+htfBear = htfFast < htfSlow
 
-// Chart EMA lines
-plot(ema9, "EMA 9", color=color.lime, linewidth=2)
-plot(ema21, "EMA 21", color=color.red, linewidth=2)
+// SIGNAL CONDITIONS
+buyCondition =
+     ta.crossover(emaFast, emaSlow) and
+     rsi > 50 and
+     macdLine > signalLine and
+     htfBull
 
-// BUY marker
+sellCondition =
+     ta.crossunder(emaFast, emaSlow) and
+     rsi < 50 and
+     macdLine < signalLine and
+     htfBear
+
+// CLOSED CANDLE CONFIRMATION
+buySignal = buyCondition and barstate.isconfirmed
+sellSignal = sellCondition and barstate.isconfirmed
+
+// ENTRY / SL / TARGET
+var float entry = na
+var float stop = na
+var float target = na
+var string direction = "WAIT"
+
+if buySignal
+    entry := close
+    stop := close - atr * 1.5
+    target := close + (entry - stop) * rr
+    direction := "BUY"
+
+if sellSignal
+    entry := close
+    stop := close + atr * 1.5
+    target := close - (stop - entry) * rr
+    direction := "SELL"
+
+// EMA LINES
+plot(emaFast, "EMA 9", color=color.lime, linewidth=2)
+plot(emaSlow, "EMA 21", color=color.red, linewidth=2)
+
+// BUY / SELL LABELS
 plotshape(buySignal, title="BUY",
-     location=location.belowbar,
      style=shape.labelup,
-     text="BUY",
+     location=location.belowbar,
      color=color.green,
-     textcolor=color.white,
-     size=size.normal)
+     text="BUY",
+     textcolor=color.white)
 
-// SELL marker
 plotshape(sellSignal, title="SELL",
-     location=location.abovebar,
      style=shape.labeldown,
-     text="SELL",
+     location=location.abovebar,
      color=color.red,
-     textcolor=color.white,
-     size=size.normal)
+     text="SELL",
+     textcolor=color.white)
 
-// Alerts
-alertcondition(buySignal, title="BUY Alert",
-     message="Jahangir AI: BUY BTCUSDT")
+// TRADE LEVELS
+plot(entry, "ENTRY", color=color.blue, linewidth=2,
+     style=plot.style_linebr)
+plot(stop, "STOP LOSS", color=color.red, linewidth=2,
+     style=plot.style_linebr)
+plot(target, "TARGET", color=color.green, linewidth=2,
+     style=plot.style_linebr)
 
-alertcondition(sellSignal, title="SELL Alert",
-     message="Jahangir AI: SELL BTCUSDT")
- 
+// DASHBOARD
+var table dash = table.new(position.top_right, 2, 6,
+     bgcolor=color.black, border_width=1)
+
+if barstate.islast
+    table.cell(dash, 0, 0, "JAHANGIR AI V5", text_color=color.white)
+    table.cell(dash, 1, 0, direction,
+         text_color=direction == "BUY" ? color.lime :
+         direction == "SELL" ? color.red : color.yellow)
+    table.cell(dash, 0, 1, "RSI", text_color=color.white)
+    table.cell(dash, 1, 1, str.tostring(rsi, "#.##"), text_color=color.white)
+    table.cell(dash, 0, 2, "ENTRY", text_color=color.white)
+    table.cell(dash, 1, 2, na(entry) ? "Waiting" : str.tostring(entry, format.mintick), text_color=color.aqua)
+    table.cell(dash, 0, 3, "STOP LOSS", text_color=color.white)
+    table.cell(dash, 1, 3, na(stop) ? "Waiting" : str.tostring(stop, format.mintick), text_color=color.red)
+    table.cell(dash, 0, 4, "TARGET", text_color=color.white)
+    table.cell(dash, 1, 4, na(target) ? "Waiting" : str.tostring(target, format.mintick), text_color=color.lime)
+    table.cell(dash, 0, 5, "15M TREND", text_color=color.white)
+    table.cell(dash, 1, 5, htfBull ? "BULLISH" : htfBear ? "BEARISH" : "NEUTRAL", text_color=color.white)
+
+// ALERTS
+alertcondition(buySignal, "Jahangir BUY", "BUY BTCUSDT")
+alertcondition(sellSignal, "Jahangir SELL", "SELL BTCUSDT")
+      
