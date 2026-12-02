@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080d18">
-<title>JAHANGIR AI V17 PRO</title>
+<title>JAHANGIR AI V17 PRO FINAL</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -25,9 +25,8 @@ h2{font-size:15px;color:#c4b5fd;margin:0 0 13px}
 button{background:#18263d;border:1px solid #3b4d6b;color:#e7edff;padding:10px 13px;border-radius:8px;font-weight:bold}
 button.active{background:#704bff;border-color:#a78bfa}
 #chart{height:370px;width:100%}
-.bigSignal{text-align:center;font-size:30px;font-weight:bold;padding:12px}
 .prediction{border:1px solid #334766;background:#0b172a;border-radius:10px;padding:14px;margin-bottom:12px}
-.prediction strong{font-size:27px}
+.bigSignal{text-align:center;font-size:30px;font-weight:bold;padding:12px}
 .green{color:#34d399}.red{color:#fb7185}.yellow{color:#fbbf24}
 .status{font-size:12px;line-height:1.9;color:#aab9d0}
 table{width:100%;border-collapse:collapse;font-size:12px}
@@ -66,7 +65,6 @@ WebSocket: <span id="wsStatus" class="yellow">Connecting...</span>
 <div class="stat"><small>BUY SCORE</small><b class="green" id="buyScore">--</b></div>
 <div class="stat"><small>SELL SCORE</small><b class="red" id="sellScore">--</b></div>
 </div>
-<div class="sub" style="margin-top:10px">Prediction is based on technical indicators, not a guaranteed future price.</div>
 </section>
 
 <section class="grid">
@@ -122,7 +120,7 @@ WebSocket: <span id="wsStatus" class="yellow">Connecting...</span>
 <div class="stat"><small>BOLLINGER UPPER</small><b id="bbUpper">--</b></div>
 <div class="stat"><small>BOLLINGER LOWER</small><b id="bbLower">--</b></div>
 <div class="stat"><small>VWAP</small><b id="vwap">--</b></div>
-<div class="stat"><small>SUPERTREND</small><b id="supertrendValue">--</b></div>
+<div class="stat"><small>SUPERTREND VALUE</small><b id="supertrendValue">--</b></div>
 <div class="stat"><small>SUPPORT</small><b id="support">--</b></div>
 <div class="stat"><small>RESISTANCE</small><b id="resistance">--</b></div>
 </div>
@@ -155,36 +153,29 @@ Predictions, confidence, BUY/SELL signals and trade levels are estimates, not gu
 </main>
 
 <script>
-(() => {
+(()=>{
 "use strict";
-
 const SYMBOL="BTCUSDT";
-const REST=[
- "https://data-api.binance.vision",
- "https://api.binance.com"
-];
-const SOCKETS=[
- "wss://data-stream.binance.vision/ws/",
- "wss://stream.binance.com:443/ws/"
-];
+const REST=["https://data-api.binance.vision","https://api.binance.com"];
+const SOCKETS=["wss://data-stream.binance.vision/ws/","wss://stream.binance.com:443/ws/"];
 
 let tf="5m",data=[],ws=null,retryTimer=null;
 let retryDelay=1000,hostIndex=0,version=0;
 let chart,candleSeries,ema9Series,ema21Series;
 let lastSignal="",soundEnabled=false,notifyEnabled=false;
-let soundContext=null,tradeLines=[],lastAnalysis=null;
-let lastPrice=0,change24=0;
-let chartInitialized=false;
+let soundContext=null,tradeLines=[];
+let lastPrice=0,change24=0,chartInitialized=false;
+let lastAnalysis=null,signalCandleTime=null;
 
 const $=id=>document.getElementById(id);
 const fmt=n=>Number.isFinite(n)?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):"--";
 const val=n=>Number.isFinite(n)?n.toFixed(2):"--";
-const put=(id,v)=>$(id).textContent=v;
-const color=(id,c)=>$(id).style.color=c;
+const put=(id,v)=>{if($(id))$(id).textContent=v};
+const color=(id,c)=>{if($(id))$(id).style.color=c};
 
 function initChart(){
  if(typeof LightweightCharts==="undefined"){
-  put("marketStatus","Chart library failed to load");
+  put("marketStatus","Chart library failed to load. Check internet.");
   return;
  }
  const el=$("chart");
@@ -204,9 +195,9 @@ function initChart(){
  });
  ema9Series=chart.addLineSeries({color:"#facc15",lineWidth:2,title:"EMA 9"});
  ema21Series=chart.addLineSeries({color:"#38bdf8",lineWidth:2,title:"EMA 21"});
- new ResizeObserver(()=>{
-  chart.applyOptions({width:el.clientWidth,height:el.clientHeight});
- }).observe(el);
+ if(window.ResizeObserver){
+  new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el);
+ }
  chartInitialized=true;
 }
 
@@ -217,8 +208,7 @@ function ema(a,p){
  out[p-1]=prev;
  const k=2/(p+1);
  for(let i=p;i<a.length;i++){
-  prev=a[i]*k+prev*(1-k);
-  out[i]=prev;
+  prev=a[i]*k+prev*(1-k);out[i]=prev;
  }
  return out;
 }
@@ -227,8 +217,7 @@ function calcRSI(a,p=14){
  if(a.length<=p)return NaN;
  let up=0,down=0;
  for(let i=1;i<=p;i++){
-  let d=a[i]-a[i-1];
-  up+=Math.max(d,0);down+=Math.max(-d,0);
+  let d=a[i]-a[i-1];up+=Math.max(d,0);down+=Math.max(-d,0);
  }
  let ag=up/p,al=down/p;
  for(let i=p+1;i<a.length;i++){
@@ -241,7 +230,7 @@ function calcRSI(a,p=14){
 
 function calcATR(c,p=14){
  if(c.length<=p)return NaN;
- let tr=[];
+ const tr=[];
  for(let i=1;i<c.length;i++){
   const x=c[i],prev=c[i-1];
   tr.push(Math.max(x.high-x.low,Math.abs(x.high-prev.close),Math.abs(x.low-prev.close)));
@@ -253,62 +242,54 @@ function calcATR(c,p=14){
 
 function calcMACD(a){
  const e12=ema(a,12),e26=ema(a,26),line=[];
- for(let i=0;i<a.length;i++)
+ for(let i=0;i<a.length;i++){
   if(Number.isFinite(e12[i])&&Number.isFinite(e26[i]))line.push(e12[i]-e26[i]);
+ }
  const sig=ema(line,9);
  return {line:line.at(-1),signal:sig.at(-1)};
 }
 
-function calcSupertrend(c,period=10,mult=3){
- const a=calcATR(c,period);
- if(!Number.isFinite(a))return {direction:"WAIT",value:NaN};
- const start=Math.max(period+1,c.length-50);
- let upper=0,lower=0,direction=1,st=NaN;
+function calcSupertrend(c,p=10,mult=3){
+ if(c.length<=p+1)return {direction:"WAIT",value:NaN};
+ let upper=NaN,lower=NaN,direction=1,st=NaN;
+ const start=Math.max(p+1,c.length-100);
  for(let i=start;i<c.length;i++){
-  const x=c[i];
-  const atr=calcATR(c.slice(0,i+1),period);
-  if(!Number.isFinite(atr))continue;
-  const mid=(x.high+x.low)/2;
-  const basicUpper=mid+mult*atr;
-  const basicLower=mid-mult*atr;
-  if(i===start){upper=basicUpper;lower=basicLower;}
+  const a=calcATR(c.slice(0,i+1),p);
+  if(!Number.isFinite(a))continue;
+  const mid=(c[i].high+c[i].low)/2;
+  const bu=mid+mult*a,bl=mid-mult*a;
+  if(!Number.isFinite(upper)){upper=bu;lower=bl;}
   else{
-   upper=basicUpper<upper||c[i-1].close>upper?basicUpper:upper;
-   lower=basicLower>lower||c[i-1].close<lower?basicLower:lower;
+   upper=bu<upper||c[i-1].close>upper?bu:upper;
+   lower=bl>lower||c[i-1].close<lower?bl:lower;
   }
-  if(x.close>upper)direction=1;
-  else if(x.close<lower)direction=-1;
+  if(c[i].close>upper)direction=1;
+  else if(c[i].close<lower)direction=-1;
   st=direction===1?lower:upper;
  }
  return {direction:direction===1?"UP":"DOWN",value:st};
 }
 
 function calculate(c){
- const closes=c.map(x=>x.close);
- const e9=ema(closes,9),e21=ema(closes,21);
- const e50=ema(closes,50),e200=ema(closes,200);
- const rsi=calcRSI(closes),atr=calcATR(c),macd=calcMACD(closes);
- const last=closes.at(-1);
- const recent=c.slice(-20);
+ const a=c.map(x=>x.close);
+ const e9=ema(a,9),e21=ema(a,21),e50=ema(a,50),e200=ema(a,200);
+ const rsi=calcRSI(a),atr=calcATR(c),macd=calcMACD(a);
+ const last=a.at(-1),recent=c.slice(-20);
  const mean=recent.reduce((s,x)=>s+x.close,0)/recent.length;
  const variance=recent.reduce((s,x)=>s+(x.close-mean)**2,0)/recent.length;
  const sd=Math.sqrt(variance);
  let pv=0,volume=0;
  c.slice(-20).forEach(x=>{
-  pv+=((x.high+x.low+x.close)/3)*x.volume;
-  volume+=x.volume;
+  pv+=((x.high+x.low+x.close)/3)*x.volume;volume+=x.volume;
  });
- const vwap=volume?pv/volume:NaN;
  const st=calcSupertrend(c);
  return {
-  last,e9:e9.at(-1),e21:e21.at(-1),
-  e50:e50.at(-1),e200:e200.at(-1),
-  e9arr:e9,e21arr:e21,rsi,atr,
-  macd:macd.line,macdSignal:macd.signal,
-  bbUpper:mean+2*sd,bbLower:mean-2*sd,
-  vwap,supertrend:st,
-  support:Math.min(...c.slice(-20).map(x=>x.low)),
-  resistance:Math.max(...c.slice(-20).map(x=>x.high))
+  last,e9:e9.at(-1),e21:e21.at(-1),e50:e50.at(-1),e200:e200.at(-1),
+  e9arr:e9,e21arr:e21,rsi,atr,macd:macd.line,macdSignal:macd.signal,
+  bbUpper:mean+2*sd,bbLower:mean-2*sd,vwap:volume?pv/volume:NaN,
+  supertrend:st,
+  support:Math.min(...recent.map(x=>x.low)),
+  resistance:Math.max(...recent.map(x=>x.high))
  };
 }
 
@@ -323,112 +304,99 @@ function score(x){
  return {buy,sell};
 }
 
-function clearTradeLines(){
+function clearLines(){
  if(!chartInitialized)return;
- tradeLines.forEach(line=>{
-  try{candleSeries.removePriceLine(line);}catch(e){}
- });
+ tradeLines.forEach(line=>{try{candleSeries.removePriceLine(line)}catch(e){}});
  tradeLines=[];
 }
 
-function drawTradeLines(entry,sl,t1,t2){
- clearTradeLines();
- const add=(price,title,c)=>{
-  if(Number.isFinite(price))
-   tradeLines.push(candleSeries.createPriceLine({
-    price,color:c,lineWidth:1,lineStyle:2,
-    axisLabelVisible:true,title
-   }));
- };
- add(entry,"ENTRY","#facc15");
- add(sl,"STOP","#fb7185");
- add(t1,"TARGET 1","#34d399");
- add(t2,"TARGET 2","#22c55e");
+function drawLines(entry,sl,t1,t2){
+ clearLines();
+ [[entry,"ENTRY","#facc15"],[sl,"STOP","#fb7185"],
+ [t1,"TARGET 1","#34d399"],[t2,"TARGET 2","#22c55e"]].forEach(([p,t,c])=>{
+  if(Number.isFinite(p))tradeLines.push(candleSeries.createPriceLine({
+   price:p,color:c,lineWidth:1,lineStyle:2,axisLabelVisible:true,title:t
+  }));
+ });
 }
 
-function updateChart(c,x,initial=false){
+function updateChart(c,x,initial){
  if(!chartInitialized)return;
- const candles=c.map(z=>({
-  time:Math.floor(z.time/1000),
-  open:z.open,high:z.high,low:z.low,close:z.close
+ const cd=c.map(z=>({
+  time:Math.floor(z.time/1000),open:z.open,high:z.high,low:z.low,close:z.close
  }));
- if(initial)candleSeries.setData(candles);
- else candleSeries.update(candles[candles.length-1]);
-
- const e9=[],e21=[];
+ if(initial)candleSeries.setData(cd);
+ else candleSeries.update(cd.at(-1));
+ const a=[],b=[];
  c.forEach((z,i)=>{
   const time=Math.floor(z.time/1000);
-  if(Number.isFinite(x.e9arr[i]))e9.push({time,value:x.e9arr[i]});
-  if(Number.isFinite(x.e21arr[i]))e21.push({time,value:x.e21arr[i]});
+  if(Number.isFinite(x.e9arr[i]))a.push({time,value:x.e9arr[i]});
+  if(Number.isFinite(x.e21arr[i]))b.push({time,value:x.e21arr[i]});
  });
- ema9Series.setData(e9);
- ema21Series.setData(e21);
+ ema9Series.setData(a);ema21Series.setData(b);
  if(initial)chart.timeScale().fitContent();
 }
 
 function notifySignal(signal){
  if(signal==="WAIT"||signal===lastSignal)return;
  lastSignal=signal;
- const message="Jahangir AI V17: "+signal+" signal on BTCUSDT";
  if(soundEnabled){
   try{
-   soundContext=soundContext||new (window.AudioContext||window.webkitAudioContext)();
-   const oscillator=soundContext.createOscillator();
-   const gain=soundContext.createGain();
-   oscillator.connect(gain);gain.connect(soundContext.destination);
-   oscillator.frequency.value=signal==="BUY"?880:440;
-   gain.gain.value=.12;
-   oscillator.start();
-   oscillator.stop(soundContext.currentTime+.25);
+   soundContext=soundContext||new(window.AudioContext||window.webkitAudioContext)();
+   soundContext.resume();
+   const o=soundContext.createOscillator(),g=soundContext.createGain();
+   o.connect(g);g.connect(soundContext.destination);
+   o.frequency.value=signal==="BUY"?880:440;g.gain.value=.12;
+   o.start();o.stop(soundContext.currentTime+.25);
   }catch(e){}
  }
- if(notifyEnabled&&"Notification" in window&&Notification.permission==="granted"){
-  new Notification("JAHANGIR AI V17 PRO",{body:message});
+ if(notifyEnabled&&"Notification"in window&&Notification.permission==="granted"){
+  new Notification("JAHANGIR AI V17 PRO",{body:signal+" signal on BTCUSDT"});
  }
 }
 
 function analyze(c,initial=false){
- if(c.length<210)return;
- const x=calculate(c);
+ if(c.length<210){
+  put("marketStatus","Collecting candles: "+c.length+"/210");
+  return;
+ }
+ const x=calculate(c),s=score(x);
  lastAnalysis=x;
- const s=score(x);
  const buy=s.buy,sell=s.sell;
  const signal=buy>=4&&buy>sell?"BUY":sell>=4&&sell>buy?"SELL":"WAIT";
- const direction=buy>=4&&buy>sell?"UP":sell>=4&&sell>buy?"DOWN":buy>sell?"UP BIAS":sell>buy?"DOWN BIAS":"SIDEWAYS";
+ const direction=signal==="BUY"?"UP":signal==="SELL"?"DOWN":buy>sell?"UP BIAS":sell>buy?"DOWN BIAS":"SIDEWAYS";
  const confidence=Math.round(Math.max(buy,sell)/5*100);
- const aligned=signal!=="WAIT";
- const dist=Math.max(x.atr*1.5,x.last*.002);
  put("direction",direction);
  color("direction",direction.startsWith("UP")?"#34d399":direction.startsWith("DOWN")?"#fb7185":"#fbbf24");
  put("confidence",confidence+"% · "+Math.max(buy,sell)+"/5");
- put("buyScore",buy+"/5");
- put("sellScore",sell+"/5");
+ put("buyScore",buy+"/5");put("sellScore",sell+"/5");
  put("signal",signal);
  color("signal",signal==="BUY"?"#34d399":signal==="SELL"?"#fb7185":"#fbbf24");
  put("trend",x.e9>x.e21&&x.e21>x.e50?"BULLISH":x.e9<x.e21&&x.e21<x.e50?"BEARISH":"SIDEWAYS");
  put("risk",x.atr/x.last>.02?"HIGH":x.atr/x.last>.008?"MEDIUM":"LOW");
  put("supertrend",x.supertrend.direction);
  put("supertrendValue",fmt(x.supertrend.value));
-
- let reason=signal==="BUY"?"Bullish indicators aligned.":signal==="SELL"?"Bearish indicators aligned.":"Mixed indicators. Wait for confirmation.";
- put("predictionReason",reason+" This is not a guaranteed 5-minute forecast.");
-
- if(aligned){
-  const entry=x.last;
+ put("predictionReason",signal==="BUY"?"Bullish indicators aligned.":signal==="SELL"?"Bearish indicators aligned.":"Mixed indicators. Wait for confirmation.");
+ const current=c.at(-1);
+ const candleTime=current.time;
+ if(signal!=="WAIT"&&signalCandleTime!==candleTime){
+  signalCandleTime=candleTime;
+  notifySignal(signal);
+ }
+ if(signal!=="WAIT"){
+  const entry=x.last,dist=Math.max(x.atr*1.5,x.last*.002);
   const sl=signal==="BUY"?entry-dist:entry+dist;
   const t1=signal==="BUY"?entry+dist*1.5:entry-dist*1.5;
   const t2=signal==="BUY"?entry+dist*2.5:entry-dist*2.5;
   put("entry",fmt(entry));put("sl",fmt(sl));
   put("target1",fmt(t1));put("target2",fmt(t2));
   put("rr","Risk / Reward: 1 : 1.5 and 1 : 2.5");
-  drawTradeLines(entry,sl,t1,t2);
+  drawLines(entry,sl,t1,t2);
  }else{
   ["entry","sl","target1","target2"].forEach(id=>put(id,"--"));
   put("rr","Risk / Reward: Wait for confirmation");
-  clearTradeLines();
+  clearLines();
  }
- if(!initial)notifySignal(signal);
-
  put("ema9",fmt(x.e9));put("ema21",fmt(x.e21));
  put("ema50",fmt(x.e50));put("ema200",fmt(x.e200));
  put("rsi",val(x.rsi));put("macd",val(x.macd));
@@ -436,11 +404,6 @@ function analyze(c,initial=false){
  put("bbUpper",fmt(x.bbUpper));put("bbLower",fmt(x.bbLower));
  put("vwap",fmt(x.vwap));put("support",fmt(x.support));
  put("resistance",fmt(x.resistance));
-
- const current=c[c.length-1];
- if(initial){
-  candleSeries.setMarkers([]);
- }
  const marker=signal==="BUY"?{
   time:Math.floor(current.time/1000),position:"belowBar",
   color:"#22c55e",shape:"arrowUp",text:"AI BUY"
@@ -448,8 +411,7 @@ function analyze(c,initial=false){
   time:Math.floor(current.time/1000),position:"aboveBar",
   color:"#ef4444",shape:"arrowDown",text:"AI SELL"
  }:null;
- if(marker)candleSeries.setMarkers([marker]);
-
+ if(candleSeries.setMarkers)candleSeries.setMarkers(marker?[marker]:[]);
  updateChart(c,x,initial);
 }
 
@@ -459,26 +421,25 @@ async function getJSON(url){
  return r.json();
 }
 
-async function history(tf,limit=500){
+async function history(interval,limit=500){
  let err;
- for(const h of REST){
+ for(const host of REST){
   try{
-   const rows=await getJSON(h+"/api/v3/klines?symbol="+SYMBOL+"&interval="+tf+"&limit="+limit);
-   if(!Array.isArray(rows)||!rows.length)throw new Error("Empty candles");
+   const rows=await getJSON(host+"/api/v3/klines?symbol="+SYMBOL+"&interval="+interval+"&limit="+limit);
+   if(!Array.isArray(rows)||!rows.length)throw new Error("No candles");
    put("restStatus","CONNECTED");
    return rows.map(r=>({
-    time:+r[0],open:+r[1],high:+r[2],
-    low:+r[3],close:+r[4],volume:+r[5]
+    time:+r[0],open:+r[1],high:+r[2],low:+r[3],close:+r[4],volume:+r[5]
    }));
   }catch(e){err=e;}
  }
- put("restStatus","ERROR: "+(err?.message||"Network"));
- throw err;
+ put("restStatus","ERROR: "+(err?.message||"Network error"));
+ throw err||new Error("REST unavailable");
 }
 
 async function loadTimeframe(){
  const v=++version;
- put("marketStatus","Loading "+tf+" data...");
+ put("marketStatus","Loading "+tf+" candles...");
  try{
   const c=await history(tf,500);
   if(v!==version)return;
@@ -497,7 +458,7 @@ function stopSocket(){
  if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}
  if(ws){
   ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;
-  try{ws.close();}catch(e){}
+  try{ws.close()}catch(e){}
   ws=null;
  }
 }
@@ -505,9 +466,7 @@ function stopSocket(){
 function reconnect(){
  if(retryTimer)return;
  retryTimer=setTimeout(()=>{
-  retryTimer=null;
-  hostIndex=(hostIndex+1)%SOCKETS.length;
-  connect();
+  retryTimer=null;hostIndex=(hostIndex+1)%SOCKETS.length;connect();
  },retryDelay);
  retryDelay=Math.min(retryDelay*2,30000);
 }
@@ -515,13 +474,11 @@ function reconnect(){
 function connect(){
  stopSocket();
  const stream=SYMBOL.toLowerCase()+"@kline_"+tf;
- try{ws=new WebSocket(SOCKETS[hostIndex]+stream);}
- catch(e){reconnect();return;}
-
+ try{ws=new WebSocket(SOCKETS[hostIndex]+stream)}
+ catch(e){reconnect();return}
  ws.onopen=()=>{
   retryDelay=1000;
-  put("wsStatus","CONNECTED");
-  put("wsStatus2","CONNECTED");
+  put("wsStatus","CONNECTED");put("wsStatus2","CONNECTED");
   color("wsStatus","#34d399");color("wsStatus2","#34d399");
   put("marketStatus","LIVE");
  };
@@ -531,7 +488,7 @@ function connect(){
    if(!msg.k||!data.length)return;
    const k=msg.k;
    const c={time:+k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
-   const last=data[data.length-1];
+   const last=data.at(-1);
    if(last.time===c.time)data[data.length-1]=c;
    else if(c.time>last.time)data.push(c);
    else return;
@@ -540,7 +497,7 @@ function connect(){
    updatePrice();
    analyze(data,false);
    put("updated",new Date().toLocaleTimeString());
-  }catch(e){console.error("WebSocket message",e);}
+  }catch(e){console.error("WebSocket message error",e)}
  };
  ws.onerror=()=>{
   put("wsStatus","ERROR");put("wsStatus2","ERROR");
@@ -570,15 +527,90 @@ function updatePrice(){
 
 async function multiTF(){
  const frames=["1m","5m","15m","1h"];
- put("tfTable","Loading...");
+ $("tfTable").innerHTML="<tr><td colspan='4'>Loading...</td></tr>";
  const results=await Promise.all(frames.map(async f=>{
   try{
-   const c=await history(f,220);
-   const x=calculate(c),s=score(x);
+   const c=await history(f,220),x=calculate(c),s=score(x);
    const sig=s.buy>=4&&s.buy>s.sell?"BUY":s.sell>=4&&s.sell>s.buy?"SELL":"WAIT";
    return {tf:f,signal:sig,rsi:x.rsi,trend:x.e9>x.e21?"UP":"DOWN"};
-  }catch(e){return {tf:f,signal:"ERROR",rsi:NaN,trend:"--"};}
+  }catch(e){return {tf:f,signal:"ERROR",rsi:NaN,trend:"--"}}
  }));
  $("tfTable").innerHTML=results.map(x=>
   "<tr><td>"+x.tf+"</td><td style='color:"+
-  (x.signal==="BUY
+  (x.signal==="BUY"?"#34d399":x.signal==="SELL"?"#fb7185":"#fbbf24")+
+  "'>"+x.signal+"</td><td>"+val(x.rsi)+"</td><td>"+x.trend+"</td></tr>"
+ ).join("");
+}
+
+function updateCountdown(){
+ const duration={"1m":60000,"5m":300000,"15m":900000,"1h":3600000}[tf];
+ const rem=duration-(Date.now()%duration);
+ put("countdown",String(Math.floor(rem/60000)).padStart(2,"0")+":"+
+ String(Math.floor((rem%60000)/1000)).padStart(2,"0"));
+}
+
+async function changeTF(next){
+ if(!["1m","5m","15m","1h"].includes(next))return;
+ tf=next;
+ document.querySelectorAll("[data-tf]").forEach(b=>b.classList.toggle("active",b.dataset.tf===next));
+ stopSocket();clearLines();signalCandleTime=null;lastSignal="";
+ await loadTimeframe();connect();
+}
+
+document.querySelectorAll("[data-tf]").forEach(b=>
+ b.addEventListener("click",()=>changeTF(b.dataset.tf))
+);
+
+$("soundButton").onclick=()=>{
+ soundEnabled=!soundEnabled;
+ $("soundButton").textContent=soundEnabled?"SOUND ENABLED":"ENABLE SOUND";
+ put("alertStatus",soundEnabled?"Sound alerts enabled.":"Sound alerts disabled.");
+ if(soundEnabled){
+  try{
+   soundContext=new(window.AudioContext||window.webkitAudioContext)();
+   soundContext.resume();
+  }catch(e){}
+ }
+};
+
+$("notifyButton").onclick=async()=>{
+ if(!("Notification"in window)){
+  put("alertStatus","Browser notifications not supported.");return;
+ }
+ const permission=await Notification.requestPermission();
+ notifyEnabled=permission==="granted";
+ $("notifyButton").textContent=notifyEnabled?"NOTIFICATIONS ENABLED":"ENABLE NOTIFICATIONS";
+ put("alertStatus",notifyEnabled?"Notifications enabled.":"Permission not granted.");
+};
+
+async function start(){
+ try{
+  initChart();
+  await loadTimeframe();
+  connect();
+  loadTicker();
+  multiTF();
+  setInterval(loadTicker,15000);
+  setInterval(multiTF,60000);
+  setInterval(updateCountdown,1000);
+  updateCountdown();
+ }catch(error){
+  console.error("Startup error",error);
+  put("marketStatus","START ERROR: "+error.message);
+  put("restStatus","Startup failed");
+ }
+}
+
+window.addEventListener("error",e=>{
+ console.error(e.message);
+ put("marketStatus","ERROR: "+e.message);
+});
+window.addEventListener("unhandledrejection",e=>{
+ console.error(e.reason);
+ put("marketStatus","ERROR: "+String(e.reason));
+});
+start();
+})();
+</script>
+</body>
+</html>
