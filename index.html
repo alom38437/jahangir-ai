@@ -3,63 +3,81 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080d18">
-<title>JAHANGIR AI V16 PRO</title>
+<title>JAHANGIR AI V17 PRO</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d18;color:#e8eefc;font-family:Arial,sans-serif}
-header{padding:17px;background:#101a2c;border-bottom:1px solid #26344d}
-h1{font-size:22px;color:#a78bfa;margin:0 0 7px}
-.sub{font-size:12px;color:#94a3b8}
+body{margin:0;background:#080d18;color:#e7edff;font-family:Arial,sans-serif}
+header{padding:17px;background:#111d31;border-bottom:1px solid #30405d}
+h1{margin:0;color:#a78bfa;font-size:22px}
+.sub{font-size:12px;color:#94a3b8;line-height:1.7}
 main{max-width:1100px;margin:auto;padding:12px}
-.panel{background:#111c2e;border:1px solid #263750;border-radius:12px;padding:14px;margin-bottom:12px}
-.price{font-size:32px;font-weight:bold;color:#34d399}
-.green{color:#34d399}.red{color:#fb7185}.yellow{color:#fbbf24}
+.panel{background:#111c2e;border:1px solid #293a56;border-radius:13px;padding:14px;margin-bottom:12px}
+h2{font-size:15px;color:#c4b5fd;margin:0 0 13px}
+.price{font-size:31px;font-weight:bold;color:#34d399;margin:5px 0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.stat{background:#0b1424;padding:12px;border-radius:9px;min-width:0}
+.stat{background:#0a1425;padding:12px;border-radius:9px;min-width:0}
 .stat small{display:block;color:#94a3b8;font-size:11px;margin-bottom:8px}
-.stat b{font-size:17px;overflow-wrap:anywhere}
-h2{font-size:15px;margin:0 0 13px;color:#c4b5fd}
+.stat b{font-size:16px;overflow-wrap:anywhere}
 .tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-button{border:1px solid #334766;background:#17243a;color:#dce7ff;padding:10px 15px;border-radius:8px;font-weight:bold}
-button.active{background:#6d4aff;border-color:#9b83ff;color:white}
-#chart{height:390px;width:100%;position:relative}
-.status{font-size:12px;color:#94a3b8;line-height:1.8}
+button{background:#18263d;border:1px solid #3b4d6b;color:#e7edff;padding:10px 13px;border-radius:8px;font-weight:bold}
+button.active{background:#704bff;border-color:#a78bfa}
+#chart{height:370px;width:100%}
+.bigSignal{text-align:center;font-size:30px;font-weight:bold;padding:12px}
+.prediction{border:1px solid #334766;background:#0b172a;border-radius:10px;padding:14px;margin-bottom:12px}
+.prediction strong{font-size:27px}
+.green{color:#34d399}.red{color:#fb7185}.yellow{color:#fbbf24}
+.status{font-size:12px;line-height:1.9;color:#aab9d0}
 table{width:100%;border-collapse:collapse;font-size:12px}
-td,th{padding:10px 5px;text-align:left;border-bottom:1px solid #263750}
+td,th{text-align:left;padding:10px 5px;border-bottom:1px solid #293a56}
 th{color:#94a3b8}
-.signal{text-align:center;font-size:27px;font-weight:bold;padding:12px}
-footer{font-size:11px;color:#94a3b8;line-height:1.6;padding:15px}
-#connection{font-weight:bold}
+footer{font-size:11px;color:#94a3b8;line-height:1.7;padding:14px}
 @media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:450px){#chart{height:320px}.price{font-size:27px}}
+@media(max-width:450px){#chart{height:315px}.price{font-size:26px}}
 </style>
 </head>
 <body>
 <header>
-<h1>⚡ JAHANGIR AI V16 PRO</h1>
-<div class="sub">LIVE BTC / USDT · MULTI TIMEFRAME ANALYZER</div>
+<h1>⚡ JAHANGIR AI V17 PRO</h1>
+<div class="sub">LIVE BTC / USDT · AI DIRECTION PREDICTION · MULTI TIMEFRAME</div>
 </header>
 <main>
+
 <section class="panel">
 <div class="sub">BTC / USDT LIVE PRICE</div>
 <div class="price" id="price">Connecting...</div>
 <div id="change" class="sub">24H Change: --</div>
-<div class="status">Market data: <span id="connection" class="yellow">Connecting...</span><br>
-Last update: <span id="updated">--</span></div>
+<div class="status">
+Market: <span id="marketStatus" class="yellow">Connecting...</span><br>
+Last update: <span id="updated">--</span><br>
+WebSocket: <span id="wsStatus" class="yellow">Connecting...</span>
+</div>
+</section>
+
+<section class="prediction">
+<h2>⚡ NEXT 5 MINUTES AI PREDICTION</h2>
+<div class="bigSignal yellow" id="direction">WAIT</div>
+<div class="sub" id="predictionReason">Analyzing market data...</div>
+<div class="grid" style="margin-top:12px">
+<div class="stat"><small>CONFIDENCE</small><b id="confidence">--</b></div>
+<div class="stat"><small>COUNTDOWN</small><b id="countdown">--</b></div>
+<div class="stat"><small>BUY SCORE</small><b class="green" id="buyScore">--</b></div>
+<div class="stat"><small>SELL SCORE</small><b class="red" id="sellScore">--</b></div>
+</div>
+<div class="sub" style="margin-top:10px">Prediction is based on technical indicators, not a guaranteed future price.</div>
 </section>
 
 <section class="grid">
 <div class="stat"><small>TREND</small><b id="trend">--</b></div>
 <div class="stat"><small>MARKET RISK</small><b id="risk">--</b></div>
-<div class="stat"><small>BUY SCORE</small><b class="green" id="buyScore">--</b></div>
-<div class="stat"><small>SELL SCORE</small><b class="red" id="sellScore">--</b></div>
+<div class="stat"><small>AI SIGNAL</small><b id="signal">WAIT</b></div>
+<div class="stat"><small>SUPERTREND</small><b id="supertrend">--</b></div>
 </section>
 
 <section class="panel" style="margin-top:12px">
-<h2>📈 LIVE CANDLE CHART</h2>
+<h2>📈 LIVE CANDLE CHART + AI SIGNALS</h2>
 <div class="tabs">
 <button data-tf="1m">1 MIN</button>
 <button data-tf="5m" class="active">5 MIN</button>
@@ -68,14 +86,12 @@ Last update: <span id="updated">--</span></div>
 </div>
 <div class="sub" id="chartLabel">BTCUSDT · 5m</div>
 <div id="chart"></div>
-<div class="sub">Green = bullish · Red = bearish · EMA 9 / EMA 21</div>
+<div class="sub">🟢 Bullish · 🔴 Bearish · Yellow EMA 9 · Blue EMA 21 · Arrows = AI signals</div>
 </section>
 
 <section class="panel">
-<h2>🤖 AI TRADING SIGNAL</h2>
-<div id="signal" class="signal yellow">WAIT</div>
-<div class="sub" id="signalReason">Waiting for market data...</div>
-<div class="grid" style="margin-top:12px">
+<h2>🎯 TRADE LEVELS (ESTIMATED)</h2>
+<div class="grid">
 <div class="stat"><small>ENTRY</small><b id="entry">--</b></div>
 <div class="stat"><small>STOP LOSS</small><b id="sl">--</b></div>
 <div class="stat"><small>TARGET 1</small><b id="target1">--</b></div>
@@ -88,9 +104,7 @@ Last update: <span id="updated">--</span></div>
 <h2>🕒 MULTI-TIMEFRAME CONFIRMATION</h2>
 <table>
 <thead><tr><th>TF</th><th>SIGNAL</th><th>RSI</th><th>EMA TREND</th></tr></thead>
-<tbody id="tfTable">
-<tr><td colspan="4">Loading...</td></tr>
-</tbody>
+<tbody id="tfTable"><tr><td colspan="4">Loading...</td></tr></tbody>
 </table>
 </section>
 
@@ -108,25 +122,35 @@ Last update: <span id="updated">--</span></div>
 <div class="stat"><small>BOLLINGER UPPER</small><b id="bbUpper">--</b></div>
 <div class="stat"><small>BOLLINGER LOWER</small><b id="bbLower">--</b></div>
 <div class="stat"><small>VWAP</small><b id="vwap">--</b></div>
-<div class="stat"><small>SUPERTREND*</small><b id="supertrend">--</b></div>
+<div class="stat"><small>SUPERTREND</small><b id="supertrendValue">--</b></div>
 <div class="stat"><small>SUPPORT</small><b id="support">--</b></div>
 <div class="stat"><small>RESISTANCE</small><b id="resistance">--</b></div>
 </div>
 </section>
 
 <section class="panel">
+<h2>🔔 ALERT SETTINGS</h2>
+<div class="status">Sound alert when a new confirmed BUY or SELL signal appears.</div>
+<div class="tabs">
+<button id="soundButton">ENABLE SOUND</button>
+<button id="notifyButton">ENABLE NOTIFICATIONS</button>
+</div>
+<div class="sub" id="alertStatus">Alerts are disabled until enabled.</div>
+</section>
+
+<section class="panel">
 <h2>🔌 CONNECTION STATUS</h2>
 <div class="status">
 DATA SOURCE: Binance Spot<br>
-WEBSOCKET: <span id="wsStatus" class="yellow">Connecting...</span><br>
-REST DATA: <span id="restStatus">Waiting...</span><br>
+REST API: <span id="restStatus">Waiting...</span><br>
+WEBSOCKET: <span id="wsStatus2">Connecting...</span><br>
 AUTO RECONNECT: Enabled
 </div>
 </section>
 
 <footer>
-*Supertrend direction shown as a trend proxy using EMA 9 and EMA 21, not a full ATR Supertrend calculation.<br>
-This is an analysis dashboard, not an exchange or order execution system. BUY/SELL signals are estimates, not guaranteed. Always verify data and test with paper trading before risking money.
+JAHANGIR AI V17 PRO · Technical analysis dashboard only.<br>
+Predictions, confidence, BUY/SELL signals and trade levels are estimates, not guarantees. This is not financial advice or an exchange. Verify independently and paper-trade before risking money.
 </footer>
 </main>
 
@@ -134,442 +158,427 @@ This is an analysis dashboard, not an exchange or order execution system. BUY/SE
 (() => {
 "use strict";
 
-const SYMBOL = "BTCUSDT";
-const REST_HOSTS = [
+const SYMBOL="BTCUSDT";
+const REST=[
  "https://data-api.binance.vision",
  "https://api.binance.com"
 ];
-const WS_HOSTS = [
+const SOCKETS=[
  "wss://data-stream.binance.vision/ws/",
  "wss://stream.binance.com:443/ws/"
 ];
 
-let interval = "5m";
-let candles = [];
-let socket = null;
-let reconnectTimer = null;
-let reconnectDelay = 1000;
-let currentHost = 0;
-let chartReady = false;
-let chart, candleSeries, ema9Series, ema21Series;
-let lastPrice = 0;
-let tickerChange = 0;
-let requestVersion = 0;
-let tfData = {};
-let resizeObserver;
+let tf="5m",data=[],ws=null,retryTimer=null;
+let retryDelay=1000,hostIndex=0,version=0;
+let chart,candleSeries,ema9Series,ema21Series;
+let lastSignal="",soundEnabled=false,notifyEnabled=false;
+let soundContext=null,tradeLines=[],lastAnalysis=null;
+let lastPrice=0,change24=0;
+let chartInitialized=false;
 
-const $ = id => document.getElementById(id);
-const fmt = n => Number.isFinite(n)
- ? n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})
- : "--";
-const short = n => Number.isFinite(n) ? n.toFixed(2) : "--";
-
-function setText(id,value){$(id).textContent=value;}
-function setColor(id,color){
- $(id).style.color=color;
-}
+const $=id=>document.getElementById(id);
+const fmt=n=>Number.isFinite(n)?n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):"--";
+const val=n=>Number.isFinite(n)?n.toFixed(2):"--";
+const put=(id,v)=>$(id).textContent=v;
+const color=(id,c)=>$(id).style.color=c;
 
 function initChart(){
  if(typeof LightweightCharts==="undefined"){
-  setText("connection","Chart library failed to load. Check internet.");
-  setColor("connection","#fb7185");
+  put("marketStatus","Chart library failed to load");
   return;
  }
  const el=$("chart");
  chart=LightweightCharts.createChart(el,{
-  width:el.clientWidth,
-  height:el.clientHeight,
-  layout:{
-   background:{type:"solid",color:"#111c2e"},
-   textColor:"#b8c7df",
-   fontSize:11
-  },
-  grid:{
-   vertLines:{color:"#1c2b42"},
-   horzLines:{color:"#1c2b42"}
-  },
-  rightPriceScale:{borderColor:"#334766"},
-  timeScale:{
-   borderColor:"#334766",
-   timeVisible:true,
-   secondsVisible:false
-  },
+  width:el.clientWidth,height:el.clientHeight,
+  layout:{background:{type:"solid",color:"#111c2e"},textColor:"#b9c8df",fontSize:11},
+  grid:{vertLines:{color:"#1e2b40"},horzLines:{color:"#1e2b40"}},
+  rightPriceScale:{borderColor:"#34445e"},
+  timeScale:{borderColor:"#34445e",timeVisible:true,secondsVisible:false},
   crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
-  handleScroll:true,
-  handleScale:true
+  handleScroll:true,handleScale:true
  });
  candleSeries=chart.addCandlestickSeries({
-  upColor:"#22c55e",
-  downColor:"#ef4444",
-  borderUpColor:"#22c55e",
-  borderDownColor:"#ef4444",
-  wickUpColor:"#22c55e",
-  wickDownColor:"#ef4444"
+  upColor:"#22c55e",downColor:"#ef4444",
+  borderUpColor:"#22c55e",borderDownColor:"#ef4444",
+  wickUpColor:"#22c55e",wickDownColor:"#ef4444"
  });
- ema9Series=chart.addLineSeries({
-  color:"#facc15",lineWidth:2,
-  title:"EMA 9",lastValueVisible:true
- });
- ema21Series=chart.addLineSeries({
-  color:"#38bdf8",lineWidth:2,
-  title:"EMA 21",lastValueVisible:true
- });
- resizeObserver=new ResizeObserver(()=>{
+ ema9Series=chart.addLineSeries({color:"#facc15",lineWidth:2,title:"EMA 9"});
+ ema21Series=chart.addLineSeries({color:"#38bdf8",lineWidth:2,title:"EMA 21"});
+ new ResizeObserver(()=>{
   chart.applyOptions({width:el.clientWidth,height:el.clientHeight});
- });
- resizeObserver.observe(el);
- chartReady=true;
+ }).observe(el);
+ chartInitialized=true;
 }
 
-function ema(values,period){
- const result=[];
- if(values.length<period)return result;
- const k=2/(period+1);
- let prev=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
- result[period-1]=prev;
- for(let i=period;i<values.length;i++){
-  prev=values[i]*k+prev*(1-k);
-  result[i]=prev;
+function ema(a,p){
+ const out=[];
+ if(a.length<p)return out;
+ let prev=a.slice(0,p).reduce((x,y)=>x+y,0)/p;
+ out[p-1]=prev;
+ const k=2/(p+1);
+ for(let i=p;i<a.length;i++){
+  prev=a[i]*k+prev*(1-k);
+  out[i]=prev;
  }
- return result;
+ return out;
 }
 
-function rsi(values,period=14){
- if(values.length<=period)return NaN;
- let gains=0,losses=0;
- for(let i=1;i<=period;i++){
-  const d=values[i]-values[i-1];
-  gains+=Math.max(d,0);
-  losses+=Math.max(-d,0);
+function calcRSI(a,p=14){
+ if(a.length<=p)return NaN;
+ let up=0,down=0;
+ for(let i=1;i<=p;i++){
+  let d=a[i]-a[i-1];
+  up+=Math.max(d,0);down+=Math.max(-d,0);
  }
- let avgG=gains/period,avgL=losses/period;
- for(let i=period+1;i<values.length;i++){
-  const d=values[i]-values[i-1];
-  avgG=(avgG*(period-1)+Math.max(d,0))/period;
-  avgL=(avgL*(period-1)+Math.max(-d,0))/period;
+ let ag=up/p,al=down/p;
+ for(let i=p+1;i<a.length;i++){
+  let d=a[i]-a[i-1];
+  ag=(ag*(p-1)+Math.max(d,0))/p;
+  al=(al*(p-1)+Math.max(-d,0))/p;
  }
- if(avgL===0)return 100;
- return 100-(100/(1+avgG/avgL));
+ return al===0?100:100-100/(1+ag/al);
 }
 
-function atr(data,period=14){
- if(data.length<=period)return NaN;
- const trs=[];
- for(let i=1;i<data.length;i++){
-  const c=data[i],p=data[i-1];
-  trs.push(Math.max(
-   c.high-c.low,
-   Math.abs(c.high-p.close),
-   Math.abs(c.low-p.close)
-  ));
+function calcATR(c,p=14){
+ if(c.length<=p)return NaN;
+ let tr=[];
+ for(let i=1;i<c.length;i++){
+  const x=c[i],prev=c[i-1];
+  tr.push(Math.max(x.high-x.low,Math.abs(x.high-prev.close),Math.abs(x.low-prev.close)));
  }
- let value=trs.slice(0,period).reduce((a,b)=>a+b,0)/period;
- for(let i=period;i<trs.length;i++)
-  value=(value*(period-1)+trs[i])/period;
- return value;
+ let a=tr.slice(0,p).reduce((x,y)=>x+y,0)/p;
+ for(let i=p;i<tr.length;i++)a=(a*(p-1)+tr[i])/p;
+ return a;
 }
 
-function macd(values){
- const e12=ema(values,12),e26=ema(values,26);
- const line=values.map((_,i)=>
-  Number.isFinite(e12[i])&&Number.isFinite(e26[i])
-   ?e12[i]-e26[i]:NaN);
- const valid=line.filter(Number.isFinite);
- const sig=ema(valid,9);
- return {
-  line:line[line.length-1],
-  signal:sig[sig.length-1]
- };
+function calcMACD(a){
+ const e12=ema(a,12),e26=ema(a,26),line=[];
+ for(let i=0;i<a.length;i++)
+  if(Number.isFinite(e12[i])&&Number.isFinite(e26[i]))line.push(e12[i]-e26[i]);
+ const sig=ema(line,9);
+ return {line:line.at(-1),signal:sig.at(-1)};
 }
 
-function indicators(data){
- const closes=data.map(c=>c.close);
+function calcSupertrend(c,period=10,mult=3){
+ const a=calcATR(c,period);
+ if(!Number.isFinite(a))return {direction:"WAIT",value:NaN};
+ const start=Math.max(period+1,c.length-50);
+ let upper=0,lower=0,direction=1,st=NaN;
+ for(let i=start;i<c.length;i++){
+  const x=c[i];
+  const atr=calcATR(c.slice(0,i+1),period);
+  if(!Number.isFinite(atr))continue;
+  const mid=(x.high+x.low)/2;
+  const basicUpper=mid+mult*atr;
+  const basicLower=mid-mult*atr;
+  if(i===start){upper=basicUpper;lower=basicLower;}
+  else{
+   upper=basicUpper<upper||c[i-1].close>upper?basicUpper:upper;
+   lower=basicLower>lower||c[i-1].close<lower?basicLower:lower;
+  }
+  if(x.close>upper)direction=1;
+  else if(x.close<lower)direction=-1;
+  st=direction===1?lower:upper;
+ }
+ return {direction:direction===1?"UP":"DOWN",value:st};
+}
+
+function calculate(c){
+ const closes=c.map(x=>x.close);
  const e9=ema(closes,9),e21=ema(closes,21);
  const e50=ema(closes,50),e200=ema(closes,200);
- const r=rsi(closes);
- const a=atr(data);
- const m=macd(closes);
- const last=closes[closes.length-1];
- const period=data.slice(-20);
- const mean=period.reduce((s,c)=>s+c.close,0)/Math.max(1,period.length);
- const variance=period.reduce((s,c)=>s+Math.pow(c.close-mean,2),0)/Math.max(1,period.length);
+ const rsi=calcRSI(closes),atr=calcATR(c),macd=calcMACD(closes);
+ const last=closes.at(-1);
+ const recent=c.slice(-20);
+ const mean=recent.reduce((s,x)=>s+x.close,0)/recent.length;
+ const variance=recent.reduce((s,x)=>s+(x.close-mean)**2,0)/recent.length;
  const sd=Math.sqrt(variance);
- const bbU=mean+2*sd,bbL=mean-2*sd;
- const recent=data.slice(-20);
- const high=Math.max(...recent.map(c=>c.high));
- const low=Math.min(...recent.map(c=>c.low));
- let pv=0,vol=0;
- data.slice(-20).forEach(c=>{
-  const typical=(c.high+c.low+c.close)/3;
-  pv+=typical*c.volume;vol+=c.volume;
+ let pv=0,volume=0;
+ c.slice(-20).forEach(x=>{
+  pv+=((x.high+x.low+x.close)/3)*x.volume;
+  volume+=x.volume;
  });
- const vwap=vol?pv/vol:NaN;
+ const vwap=volume?pv/volume:NaN;
+ const st=calcSupertrend(c);
  return {
   last,e9:e9.at(-1),e21:e21.at(-1),
   e50:e50.at(-1),e200:e200.at(-1),
-  rsi:r,atr:a,macd:m.line,macdSignal:m.signal,
-  bbU,bbL,vwap,high,low,e9Array:e9,e21Array:e21
+  e9arr:e9,e21arr:e21,rsi,atr,
+  macd:macd.line,macdSignal:macd.signal,
+  bbUpper:mean+2*sd,bbLower:mean-2*sd,
+  vwap,supertrend:st,
+  support:Math.min(...c.slice(-20).map(x=>x.low)),
+  resistance:Math.max(...c.slice(-20).map(x=>x.high))
  };
 }
 
-function updateIndicators(data){
- if(data.length<30)return;
- const x=indicators(data);
- setText("ema9",fmt(x.e9));
- setText("ema21",fmt(x.e21));
- setText("ema50",fmt(x.e50));
- setText("ema200",fmt(x.e200));
- setText("rsi",short(x.rsi));
- setText("macd",short(x.macd));
- setText("macdSignal",short(x.macdSignal));
- setText("atr",fmt(x.atr));
- setText("bbUpper",fmt(x.bbU));
- setText("bbLower",fmt(x.bbL));
- setText("vwap",fmt(x.vwap));
- setText("supertrend",x.e9>x.e21?"Bullish proxy":"Bearish proxy");
- setText("support",fmt(x.low));
- setText("resistance",fmt(x.high));
-
- const emaUp=x.e9>x.e21;
- const trendUp=x.e9>x.e21&&x.e21>x.e50;
- const trendDown=x.e9<x.e21&&x.e21<x.e50;
- const macdUp=x.macd>x.macdSignal;
- const buy=(emaUp?1:0)+(x.rsi>50&&x.rsi<70?1:0)+(macdUp?1:0)+(x.last>x.vwap?1:0)+(x.last>x.e50?1:0);
- const sell=5-buy;
- setText("buyScore",buy+"/5");
- setText("sellScore",sell+"/5");
- setText("trend",trendUp?"BULLISH":trendDown?"BEARISH":"SIDEWAYS");
- setColor("trend",trendUp?"#34d399":trendDown?"#fb7185":"#fbbf24");
- setText("risk",x.atr/x.last>0.02?"HIGH":x.atr/x.last>0.008?"MEDIUM":"LOW");
-
- let signal="WAIT",reason="Conditions are not aligned.";
- if(buy>=4&&buy>sell) {
-  signal="BUY";reason="Bullish conditions are aligned.";
- } else if(sell>=4&&sell>buy) {
-  signal="SELL";reason="Bearish conditions are aligned.";
- }
- setText("signal",signal);
- setColor("signal",signal==="BUY"?"#34d399":signal==="SELL"?"#fb7185":"#fbbf24");
- setText("signalReason",reason+" This is an estimate, not a guaranteed prediction.");
-
- const entry=x.last;
- const stopDistance=Math.max(x.atr*1.5,entry*0.002);
- if(signal==="BUY"){
-  setText("entry",fmt(entry));
-  setText("sl",fmt(entry-stopDistance));
-  setText("target1",fmt(entry+stopDistance*1.5));
-  setText("target2",fmt(entry+stopDistance*2.5));
-  setText("rr","Risk / Reward: 1 : 1.5 / 1 : 2.5");
- }else if(signal==="SELL"){
-  setText("entry",fmt(entry));
-  setText("sl",fmt(entry+stopDistance));
-  setText("target1",fmt(entry-stopDistance*1.5));
-  setText("target2",fmt(entry-stopDistance*2.5));
-  setText("rr","Risk / Reward: 1 : 1.5 / 1 : 2.5");
- }else{
-  ["entry","sl","target1","target2"].forEach(id=>setText(id,"--"));
-  setText("rr","Risk / Reward: Wait for confirmation");
- }
-
- const candleData=data.map(c=>({
-  time:Math.floor(c.time/1000),
-  open:c.open,high:c.high,low:c.low,close:c.close
- }));
- candleSeries.setData(candleData);
- ema9Series.setData(data.map((c,i)=>Number.isFinite(x.e9Array[i])?{
-  time:Math.floor(c.time/1000),value:x.e9Array[i]
- }:null).filter(Boolean));
- ema21Series.setData(data.map((c,i)=>Number.isFinite(x.e21Array[i])?{
-  time:Math.floor(c.time/1000),value:x.e21Array[i]
- }:null).filter(Boolean));
- chart.timeScale().fitContent();
+function score(x){
+ let buy=0,sell=0;
+ if(x.e9>x.e21)buy++;else sell++;
+ if(x.e21>x.e50)buy++;else sell++;
+ if(x.rsi>52&&x.rsi<70)buy++;
+ else if(x.rsi<48&&x.rsi>30)sell++;
+ if(x.macd>x.macdSignal)buy++;else sell++;
+ if(x.last>x.vwap)buy++;else sell++;
+ return {buy,sell};
 }
 
-async function fetchJSON(url){
- const response=await fetch(url,{cache:"no-store"});
- if(!response.ok)throw new Error("HTTP "+response.status);
- return response.json();
+function clearTradeLines(){
+ if(!chartInitialized)return;
+ tradeLines.forEach(line=>{
+  try{candleSeries.removePriceLine(line);}catch(e){}
+ });
+ tradeLines=[];
 }
 
-async function loadHistory(tf,limit=500){
- let lastError;
- for(const host of REST_HOSTS){
-  try{
-   const url=host+"/api/v3/klines?symbol="+SYMBOL+
-    "&interval="+tf+"&limit="+limit;
-   const rows=await fetchJSON(url);
-   if(!Array.isArray(rows)||!rows.length)throw new Error("No candles");
-   setText("restStatus","Connected");
-   return rows.map(r=>({
-    time:Number(r[0]),
-    open:+r[1],high:+r[2],low:+r[3],
-    close:+r[4],volume:+r[5]
+function drawTradeLines(entry,sl,t1,t2){
+ clearTradeLines();
+ const add=(price,title,c)=>{
+  if(Number.isFinite(price))
+   tradeLines.push(candleSeries.createPriceLine({
+    price,color:c,lineWidth:1,lineStyle:2,
+    axisLabelVisible:true,title
    }));
-  }catch(e){lastError=e;}
- }
- setText("restStatus","Failed: "+(lastError?.message||"Network error"));
- throw lastError||new Error("REST unavailable");
-}
-
-async function loadSelected(){
- const version=++requestVersion;
- setText("connection","Loading candles...");
- try{
-  const data=await loadHistory(interval);
-  if(version!==requestVersion)return;
-  candles=data;
-  updateIndicators(candles);
-  setText("chartLabel",SYMBOL+" · "+interval);
-  setText("connection","Live data loaded");
-  setColor("connection","#34d399");
- }catch(e){
-  setText("connection","Market data unavailable: "+e.message);
-  setColor("connection","#fb7185");
- }
-}
-
-function closeSocket(){
- if(socket){
-  socket.onopen=null;socket.onmessage=null;
-  socket.onerror=null;socket.onclose=null;
-  try{socket.close();}catch(e){}
-  socket=null;
- }
- if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
-}
-
-function connectSocket(){
- closeSocket();
- const stream=SYMBOL.toLowerCase()+"@kline_"+interval;
- const host=WS_HOSTS[currentHost%WS_HOSTS.length];
- setText("wsStatus","Connecting...");
- setColor("wsStatus","#fbbf24");
- try{
-  socket=new WebSocket(host+stream);
- }catch(e){scheduleReconnect();return;}
-
- socket.onopen=()=>{
-  reconnectDelay=1000;
-  setText("wsStatus","CONNECTED");
-  setColor("wsStatus","#34d399");
-  setText("connection","LIVE");
-  setColor("connection","#34d399");
  };
+ add(entry,"ENTRY","#facc15");
+ add(sl,"STOP","#fb7185");
+ add(t1,"TARGET 1","#34d399");
+ add(t2,"TARGET 2","#22c55e");
+}
 
- socket.onmessage=event=>{
+function updateChart(c,x,initial=false){
+ if(!chartInitialized)return;
+ const candles=c.map(z=>({
+  time:Math.floor(z.time/1000),
+  open:z.open,high:z.high,low:z.low,close:z.close
+ }));
+ if(initial)candleSeries.setData(candles);
+ else candleSeries.update(candles[candles.length-1]);
+
+ const e9=[],e21=[];
+ c.forEach((z,i)=>{
+  const time=Math.floor(z.time/1000);
+  if(Number.isFinite(x.e9arr[i]))e9.push({time,value:x.e9arr[i]});
+  if(Number.isFinite(x.e21arr[i]))e21.push({time,value:x.e21arr[i]});
+ });
+ ema9Series.setData(e9);
+ ema21Series.setData(e21);
+ if(initial)chart.timeScale().fitContent();
+}
+
+function notifySignal(signal){
+ if(signal==="WAIT"||signal===lastSignal)return;
+ lastSignal=signal;
+ const message="Jahangir AI V17: "+signal+" signal on BTCUSDT";
+ if(soundEnabled){
   try{
-   const msg=JSON.parse(event.data);
-   if(!msg.k)return;
-   const k=msg.k;
-   const c={
-    time:+k.t,open:+k.o,high:+k.h,
-    low:+k.l,close:+k.c,volume:+k.v
-   };
-   if(!candles.length)return;
-   const last=candles[candles.length-1];
-   if(last.time===c.time)candles[candles.length-1]=c;
-   else if(c.time>last.time)candles.push(c);
-   if(candles.length>600)candles.shift();
-   lastPrice=c.close;
-   updateLivePrice();
-   updateIndicators(candles);
-   setText("updated",new Date().toLocaleTimeString());
-  }catch(e){console.error("Stream parse error",e);}
- };
-
- socket.onerror=()=>{
-  setText("wsStatus","Connection error");
-  setColor("wsStatus","#fb7185");
- };
-
- socket.onclose=()=>{
-  setText("wsStatus","Disconnected - reconnecting");
-  setColor("wsStatus","#fbbf24");
-  scheduleReconnect();
- };
+   soundContext=soundContext||new (window.AudioContext||window.webkitAudioContext)();
+   const oscillator=soundContext.createOscillator();
+   const gain=soundContext.createGain();
+   oscillator.connect(gain);gain.connect(soundContext.destination);
+   oscillator.frequency.value=signal==="BUY"?880:440;
+   gain.gain.value=.12;
+   oscillator.start();
+   oscillator.stop(soundContext.currentTime+.25);
+  }catch(e){}
+ }
+ if(notifyEnabled&&"Notification" in window&&Notification.permission==="granted"){
+  new Notification("JAHANGIR AI V17 PRO",{body:message});
+ }
 }
 
-function scheduleReconnect(){
- if(reconnectTimer)return;
- reconnectTimer=setTimeout(()=>{
-  reconnectTimer=null;
-  currentHost=(currentHost+1)%WS_HOSTS.length;
-  connectSocket();
- },reconnectDelay);
- reconnectDelay=Math.min(reconnectDelay*2,30000);
+function analyze(c,initial=false){
+ if(c.length<210)return;
+ const x=calculate(c);
+ lastAnalysis=x;
+ const s=score(x);
+ const buy=s.buy,sell=s.sell;
+ const signal=buy>=4&&buy>sell?"BUY":sell>=4&&sell>buy?"SELL":"WAIT";
+ const direction=buy>=4&&buy>sell?"UP":sell>=4&&sell>buy?"DOWN":buy>sell?"UP BIAS":sell>buy?"DOWN BIAS":"SIDEWAYS";
+ const confidence=Math.round(Math.max(buy,sell)/5*100);
+ const aligned=signal!=="WAIT";
+ const dist=Math.max(x.atr*1.5,x.last*.002);
+ put("direction",direction);
+ color("direction",direction.startsWith("UP")?"#34d399":direction.startsWith("DOWN")?"#fb7185":"#fbbf24");
+ put("confidence",confidence+"% · "+Math.max(buy,sell)+"/5");
+ put("buyScore",buy+"/5");
+ put("sellScore",sell+"/5");
+ put("signal",signal);
+ color("signal",signal==="BUY"?"#34d399":signal==="SELL"?"#fb7185":"#fbbf24");
+ put("trend",x.e9>x.e21&&x.e21>x.e50?"BULLISH":x.e9<x.e21&&x.e21<x.e50?"BEARISH":"SIDEWAYS");
+ put("risk",x.atr/x.last>.02?"HIGH":x.atr/x.last>.008?"MEDIUM":"LOW");
+ put("supertrend",x.supertrend.direction);
+ put("supertrendValue",fmt(x.supertrend.value));
+
+ let reason=signal==="BUY"?"Bullish indicators aligned.":signal==="SELL"?"Bearish indicators aligned.":"Mixed indicators. Wait for confirmation.";
+ put("predictionReason",reason+" This is not a guaranteed 5-minute forecast.");
+
+ if(aligned){
+  const entry=x.last;
+  const sl=signal==="BUY"?entry-dist:entry+dist;
+  const t1=signal==="BUY"?entry+dist*1.5:entry-dist*1.5;
+  const t2=signal==="BUY"?entry+dist*2.5:entry-dist*2.5;
+  put("entry",fmt(entry));put("sl",fmt(sl));
+  put("target1",fmt(t1));put("target2",fmt(t2));
+  put("rr","Risk / Reward: 1 : 1.5 and 1 : 2.5");
+  drawTradeLines(entry,sl,t1,t2);
+ }else{
+  ["entry","sl","target1","target2"].forEach(id=>put(id,"--"));
+  put("rr","Risk / Reward: Wait for confirmation");
+  clearTradeLines();
+ }
+ if(!initial)notifySignal(signal);
+
+ put("ema9",fmt(x.e9));put("ema21",fmt(x.e21));
+ put("ema50",fmt(x.e50));put("ema200",fmt(x.e200));
+ put("rsi",val(x.rsi));put("macd",val(x.macd));
+ put("macdSignal",val(x.macdSignal));put("atr",fmt(x.atr));
+ put("bbUpper",fmt(x.bbUpper));put("bbLower",fmt(x.bbLower));
+ put("vwap",fmt(x.vwap));put("support",fmt(x.support));
+ put("resistance",fmt(x.resistance));
+
+ const current=c[c.length-1];
+ if(initial){
+  candleSeries.setMarkers([]);
+ }
+ const marker=signal==="BUY"?{
+  time:Math.floor(current.time/1000),position:"belowBar",
+  color:"#22c55e",shape:"arrowUp",text:"AI BUY"
+ }:signal==="SELL"?{
+  time:Math.floor(current.time/1000),position:"aboveBar",
+  color:"#ef4444",shape:"arrowDown",text:"AI SELL"
+ }:null;
+ if(marker)candleSeries.setMarkers([marker]);
+
+ updateChart(c,x,initial);
+}
+
+async function getJSON(url){
+ const r=await fetch(url,{cache:"no-store"});
+ if(!r.ok)throw new Error("HTTP "+r.status);
+ return r.json();
+}
+
+async function history(tf,limit=500){
+ let err;
+ for(const h of REST){
+  try{
+   const rows=await getJSON(h+"/api/v3/klines?symbol="+SYMBOL+"&interval="+tf+"&limit="+limit);
+   if(!Array.isArray(rows)||!rows.length)throw new Error("Empty candles");
+   put("restStatus","CONNECTED");
+   return rows.map(r=>({
+    time:+r[0],open:+r[1],high:+r[2],
+    low:+r[3],close:+r[4],volume:+r[5]
+   }));
+  }catch(e){err=e;}
+ }
+ put("restStatus","ERROR: "+(err?.message||"Network"));
+ throw err;
+}
+
+async function loadTimeframe(){
+ const v=++version;
+ put("marketStatus","Loading "+tf+" data...");
+ try{
+  const c=await history(tf,500);
+  if(v!==version)return;
+  data=c;
+  analyze(data,true);
+  put("chartLabel",SYMBOL+" · "+tf);
+  put("marketStatus","LIVE DATA LOADED");
+  color("marketStatus","#34d399");
+ }catch(e){
+  put("marketStatus","DATA ERROR: "+e.message);
+  color("marketStatus","#fb7185");
+ }
+}
+
+function stopSocket(){
+ if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}
+ if(ws){
+  ws.onopen=ws.onmessage=ws.onerror=ws.onclose=null;
+  try{ws.close();}catch(e){}
+  ws=null;
+ }
+}
+
+function reconnect(){
+ if(retryTimer)return;
+ retryTimer=setTimeout(()=>{
+  retryTimer=null;
+  hostIndex=(hostIndex+1)%SOCKETS.length;
+  connect();
+ },retryDelay);
+ retryDelay=Math.min(retryDelay*2,30000);
+}
+
+function connect(){
+ stopSocket();
+ const stream=SYMBOL.toLowerCase()+"@kline_"+tf;
+ try{ws=new WebSocket(SOCKETS[hostIndex]+stream);}
+ catch(e){reconnect();return;}
+
+ ws.onopen=()=>{
+  retryDelay=1000;
+  put("wsStatus","CONNECTED");
+  put("wsStatus2","CONNECTED");
+  color("wsStatus","#34d399");color("wsStatus2","#34d399");
+  put("marketStatus","LIVE");
+ };
+ ws.onmessage=ev=>{
+  try{
+   const msg=JSON.parse(ev.data);
+   if(!msg.k||!data.length)return;
+   const k=msg.k;
+   const c={time:+k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
+   const last=data[data.length-1];
+   if(last.time===c.time)data[data.length-1]=c;
+   else if(c.time>last.time)data.push(c);
+   else return;
+   if(data.length>500)data.shift();
+   lastPrice=c.close;
+   updatePrice();
+   analyze(data,false);
+   put("updated",new Date().toLocaleTimeString());
+  }catch(e){console.error("WebSocket message",e);}
+ };
+ ws.onerror=()=>{
+  put("wsStatus","ERROR");put("wsStatus2","ERROR");
+  color("wsStatus","#fb7185");color("wsStatus2","#fb7185");
+ };
+ ws.onclose=()=>{
+  put("wsStatus","DISCONNECTED - RECONNECTING");
+  put("wsStatus2","DISCONNECTED - RECONNECTING");
+  reconnect();
+ };
 }
 
 async function loadTicker(){
- for(const host of REST_HOSTS){
+ for(const h of REST){
   try{
-   const d=await fetchJSON(host+"/api/v3/ticker/24hr?symbol="+SYMBOL);
-   tickerChange=+d.priceChangePercent;
-   if(!lastPrice)lastPrice=+d.lastPrice;
-   updateLivePrice();
-   return;
+   const t=await getJSON(h+"/api/v3/ticker/24hr?symbol="+SYMBOL);
+   lastPrice=+t.lastPrice;change24=+t.priceChangePercent;
+   updatePrice();return;
   }catch(e){}
  }
 }
-
-function updateLivePrice(){
- if(lastPrice>0)setText("price","$"+fmt(lastPrice));
- setText("change","24H Change: "+(tickerChange>=0?"+":"")+tickerChange.toFixed(2)+"%");
- setColor("change",tickerChange>=0?"#34d399":"#fb7185");
+function updatePrice(){
+ if(lastPrice)put("price","$"+fmt(lastPrice));
+ put("change","24H Change: "+(change24>=0?"+":"")+change24.toFixed(2)+"%");
+ color("change",change24>=0?"#34d399":"#fb7185");
 }
 
-async function loadMultiTimeframes(){
+async function multiTF(){
  const frames=["1m","5m","15m","1h"];
- const tbody=$("tfTable");
- tbody.innerHTML="<tr><td colspan='4'>Loading timeframes...</td></tr>";
- const results=[];
- for(const tf of frames){
+ put("tfTable","Loading...");
+ const results=await Promise.all(frames.map(async f=>{
   try{
-   const data=await loadHistory(tf,220);
-   const x=indicators(data);
-   const buy=x.e9>x.e21&&x.rsi>50&&x.macd>x.macdSignal;
-   const sell=x.e9<x.e21&&x.rsi<50&&x.macd<x.macdSignal;
-   const signal=buy?"BUY":sell?"SELL":"WAIT";
-   results.push({tf,signal,rsi:x.rsi,trend:x.e9>x.e21?"UP":"DOWN"});
-  }catch(e){
-   results.push({tf,signal:"ERROR",rsi:NaN,trend:"--"});
-  }
- }
- tfData=results;
- tbody.innerHTML=results.map(x=>
+   const c=await history(f,220);
+   const x=calculate(c),s=score(x);
+   const sig=s.buy>=4&&s.buy>s.sell?"BUY":s.sell>=4&&s.sell>s.buy?"SELL":"WAIT";
+   return {tf:f,signal:sig,rsi:x.rsi,trend:x.e9>x.e21?"UP":"DOWN"};
+  }catch(e){return {tf:f,signal:"ERROR",rsi:NaN,trend:"--"};}
+ }));
+ $("tfTable").innerHTML=results.map(x=>
   "<tr><td>"+x.tf+"</td><td style='color:"+
-  (x.signal==="BUY"?"#34d399":x.signal==="SELL"?"#fb7185":"#fbbf24")+
-  "'>"+x.signal+"</td><td>"+short(x.rsi)+
-  "</td><td>"+x.trend+"</td></tr>"
- ).join("");
-}
-
-async function changeInterval(tf){
- if(!["1m","5m","15m","1h"].includes(tf))return;
- interval=tf;
- document.querySelectorAll("[data-tf]").forEach(b=>
-  b.classList.toggle("active",b.dataset.tf===tf)
- );
- setText("chartLabel",SYMBOL+" · "+tf);
- closeSocket();
- await loadSelected();
- connectSocket();
-}
-
-document.querySelectorAll("[data-tf]").forEach(btn=>{
- btn.addEventListener("click",()=>changeInterval(btn.dataset.tf));
-});
-
-async function start(){
- initChart();
- await loadSelected();
- connectSocket();
- loadTicker();
- loadMultiTimeframes();
- setInterval(loadTicker,15000);
- setInterval(loadMultiTimeframes,60000);
-}
-start();
-})();
-</script>
-</body>
-</html>
+  (x.signal==="BUY
