@@ -1,19 +1,20 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JAHANGIR AI V18.1 PRO</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JAHANGIR AI V18.2 PRO</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#07111f;color:#eaf2ff;font-family:Arial;padding:12px}
 .wrap{max-width:1100px;margin:auto}
-header,.card{background:#101f35;border:1px solid #243c5d;border-radius:13px;padding:14px;margin-bottom:12px}
+header,.card{background:#101f35;border:1px solid #29415f;border-radius:13px;padding:14px;margin-bottom:12px}
 h1{font-size:21px;color:#42d9ff;margin:0 0 6px}
 h3{margin-top:0}
 .sub,.status,.note{font-size:12px;color:#9bb2d0}
-.price{font-size:30px;font-weight:bold;margin:8px 0}
+.price{font-size:29px;font-weight:bold;margin:9px 0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .metric{background:#09182b;padding:12px;border-radius:9px;min-width:0}
 .metric small{display:block;color:#91a9c7;font-size:11px;margin-bottom:7px}
@@ -25,27 +26,30 @@ button:disabled{opacity:.5}
 .scanbtn{width:100%;padding:16px;background:linear-gradient(90deg,#087cba,#12a879);font-size:17px;margin:12px 0}
 .controls{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
 .controls button.active{background:#087cba}
-#chart{height:410px;width:100%}
+#chart{height:430px;width:100%}
 table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:9px 5px;border-bottom:1px solid #243c5d;text-align:left}
+td,th{padding:9px 5px;border-bottom:1px solid #29415f;text-align:left}
 th{color:#91a9c7}
 .note{line-height:1.55}
-@media(max-width:600px){#chart{height:350px}.price{font-size:25px}}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin:10px 0}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+@media(max-width:600px){#chart{height:370px}.price{font-size:25px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header>
-<h1>⚡ JAHANGIR AI V18.1 PRO</h1>
-<div class="sub">LIVE BTC / USDT · MULTI TIMEFRAME · AUTO TRADE SCANNER</div>
+<h1>⚡ JAHANGIR AI V18.2 PRO</h1>
+<div class="sub">LIVE BTC/USDT · AUTO SCANNER · ENTRY · TARGET · STOP LOSS</div>
 </header>
 
 <div class="card">
 <div class="sub">BTC / USDT LIVE PRICE</div>
 <div class="price" id="price">Connecting...</div>
 <div id="change" class="sub">24H Change: --</div>
-<div id="connection" class="status">Connecting market...</div>
+<div id="connection" class="status">Connecting...</div>
 <div id="updated" class="status">Last update: --</div>
 </div>
 
@@ -62,7 +66,7 @@ th{color:#91a9c7}
 
 <div class="card">
 <h3>⚡ AI AUTO TRADE SCANNER</h3>
-<div class="note">1m + 5m + 15m टाइमफ्रेम का लाइव डेटा स्कैन करके संभावित ट्रेड प्लान बनाएँ।</div>
+<div class="note">1m + 5m + 15m मार्केट डेटा का विश्लेषण करें।</div>
 <button class="scanbtn" id="scanBtn" onclick="runScanner()">⚡ SCAN MARKET NOW</button>
 <div class="grid">
 <div class="metric"><small>FINAL DECISION</small><strong id="scanSignal" class="yellow">WAIT</strong></div>
@@ -76,12 +80,18 @@ th{color:#91a9c7}
 <div class="metric"><small>STOP LOSS</small><strong id="stopLoss" class="red">--</strong></div>
 <div class="metric"><small>RISK / REWARD</small><strong id="riskReward">--</strong></div>
 </div>
-<div class="status" id="scanStatus">Press Scan Market to start.</div>
+<div class="status" id="scanStatus">Press Scan Market.</div>
 <div class="note" id="scanReason"></div>
 </div>
 
 <div class="card">
 <strong>LIVE CANDLE CHART</strong>
+<div class="legend">
+<span><i class="dot" style="background:#00d9ff"></i>ENTRY</span>
+<span><i class="dot" style="background:#16c784"></i>TARGET 1</span>
+<span><i class="dot" style="background:#00a86b"></i>TARGET 2</span>
+<span><i class="dot" style="background:#ff334f"></i>STOP LOSS</span>
+</div>
 <div class="controls">
 <button class="active" onclick="changeTF('5m',this)">5 MIN</button>
 <button onclick="changeTF('1m',this)">1 MIN</button>
@@ -117,13 +127,13 @@ th{color:#91a9c7}
 </div>
 
 <div class="card">
-<strong>MARKET RISK NOTICE</strong>
-<p class="note">यह अनुमान आधारित सिस्टम है, गारंटीड सिग्नल नहीं। Entry और Exit समय अनुमानित हैं। वास्तविक बाजार कीमत बदल सकती है। सिस्टम ऑटोमेटिक ट्रेड execute नहीं करता।</p>
+<strong>RISK NOTICE</strong>
+<p class="note">सभी सिग्नल अनुमान हैं, गारंटी नहीं। वास्तविक कीमत बदल सकती है। यह सिस्टम अपने आप ट्रेड execute नहीं करता।</p>
 </div>
 </div>
 
 <script>
-const API_HOSTS=[
+const HOSTS=[
  "https://data-api.binance.vision",
  "https://api1.binance.com",
  "https://api.binance.com"
@@ -131,44 +141,43 @@ const API_HOSTS=[
 const SYMBOL="BTCUSDT";
 const $=id=>document.getElementById(id);
 let tf="5m",chart,candleSeries,ema9Series,ema21Series;
-let candles=[],currentPrice=0,change24=0;
-let socket=null,reconnectTimer=null,barSpacing=12,priceLines=[];
-const intervalMs={"1m":60000,"5m":300000,"15m":900000,"1h":3600000};
+let candles=[],change24=0,currentPrice=0;
+let socket=null,reconnectTimer=null,barSpacing=12;
+let priceLines=[];
+const durations={"1m":60000,"5m":300000,"15m":900000,"1h":3600000};
 
-function setText(id,v){$(id).textContent=v}
+function text(id,v){$(id).textContent=v}
 function fmt(n){
  return Number.isFinite(Number(n))
- ? Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})
- : "--";
+ ?Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})
+ :"--";
 }
-function setDirection(id,v){
- const el=$(id);
- el.textContent=v;
+function direction(id,v){
+ const el=$(id);el.textContent=v;
  el.className=v==="BUY"?"green":v==="SELL"?"red":"yellow";
 }
-function istTime(ms){
+function ist(ms){
  return new Date(ms).toLocaleString("en-IN",{
   timeZone:"Asia/Kolkata",day:"2-digit",month:"short",
   hour:"2-digit",minute:"2-digit",hour12:true
  });
 }
-
-/* Binance API fallback + request timeout */
-async function fetchWithTimeout(url,ms=8000){
+async function fetchJSON(url,timeout=8000){
  const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),ms);
+ const timer=setTimeout(()=>controller.abort(),timeout);
  try{
-  const response=await fetch(url,{signal:controller.signal,cache:"no-store"});
-  if(!response.ok)throw Error("HTTP "+response.status);
-  return await response.json();
+  const r=await fetch(url,{signal:controller.signal,cache:"no-store"});
+  if(!r.ok)throw Error("HTTP "+r.status);
+  return await r.json();
  }finally{clearTimeout(timer)}
 }
 async function getKlines(interval,limit=250){
- const requests=API_HOSTS.map(async host=>{
-  const url=host+"/api/v3/klines?symbol="+SYMBOL+
-   "&interval="+interval+"&limit="+limit;
-  const raw=await fetchWithTimeout(url,8000);
-  if(!Array.isArray(raw)||raw.length<60)throw Error("Insufficient candle data");
+ const requests=HOSTS.map(async host=>{
+  const raw=await fetchJSON(
+   host+"/api/v3/klines?symbol="+SYMBOL+
+   "&interval="+interval+"&limit="+limit
+  );
+  if(!Array.isArray(raw)||raw.length<60)throw Error("Insufficient data");
   return raw.map(k=>({
    time:Math.floor(k[0]/1000),openTime:k[0],
    open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]
@@ -177,76 +186,70 @@ async function getKlines(interval,limit=250){
  return Promise.any(requests);
 }
 async function get24h(){
- const requests=API_HOSTS.map(host=>
-  fetchWithTimeout(host+"/api/v3/ticker/24hr?symbol="+SYMBOL,7000)
- );
- const data=await Promise.any(requests);
+ const data=await Promise.any(HOSTS.map(h=>
+  fetchJSON(h+"/api/v3/ticker/24hr?symbol="+SYMBOL)
+ ));
  change24=+data.priceChangePercent;
- if(+data.lastPrice>0)updatePrice(+data.lastPrice);
+ updatePrice(+data.lastPrice);
 }
-
-/* Indicators */
-function ema(values,period){
- const result=[],k=2/(period+1);
- let prev=values[0];
- values.forEach((v,i)=>{
-  prev=i===0?v:v*k+prev*(1-k);
-  result.push(prev);
- });
- return result;
+function ema(v,p){
+ const out=[],k=2/(p+1);let prev=v[0];
+ v.forEach((x,i)=>{prev=i===0?x:x*k+prev*(1-k);out.push(prev)});
+ return out;
 }
-function rsi(values,period=14){
- if(values.length<period+1)return 50;
- let gain=0,loss=0;
- for(let i=values.length-period;i<values.length;i++){
-  const d=values[i]-values[i-1];
-  if(d>0)gain+=d;else loss-=d;
+function rsi(v,p=14){
+ if(v.length<p+1)return 50;
+ let g=0,l=0;
+ for(let i=v.length-p;i<v.length;i++){
+  const d=v[i]-v[i-1];if(d>0)g+=d;else l-=d;
  }
- if(loss===0)return 100;
- const rs=(gain/period)/(loss/period);
- return 100-100/(1+rs);
+ if(!l)return 100;
+ const rs=(g/p)/(l/p);return 100-100/(1+rs);
 }
-function atr(data,period=14){
- if(data.length<period+1)return data.at(-1).close*.003;
- let total=0;
- for(let i=data.length-period;i<data.length;i++){
-  const prev=data[i-1],c=data[i];
-  total+=Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close));
+function atr(d,p=14){
+ if(d.length<p+1)return d.at(-1).close*.003;
+ let sum=0;
+ for(let i=d.length-p;i<d.length;i++){
+  const prev=d[i-1],c=d[i];
+  sum+=Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close));
  }
- return total/period;
+ return sum/p;
 }
-function macd(values){
- const a=ema(values,12),b=ema(values,26);
- const line=values.map((v,i)=>a[i]-b[i]);
- const signal=ema(line,9);
- return {line:line.at(-1),signal:signal.at(-1)};
+function macd(v){
+ const a=ema(v,12),b=ema(v,26);
+ const line=v.map((x,i)=>a[i]-b[i]),sig=ema(line,9);
+ return {line:line.at(-1),signal:sig.at(-1)};
 }
-function analyze(data){
- if(!data||data.length<60)throw Error("Not enough candles");
- const close=data.map(x=>x.close);
- const e9=ema(close,9),e21=ema(close,21),e50=ema(close,50);
- const r=rsi(close),m=macd(close);
+function analyze(d){
+ if(!d||d.length<60)throw Error("Not enough candles");
+ const c=d.map(x=>x.close);
+ const e9=ema(c,9),e21=ema(c,21),e50=ema(c,50);
+ const r=rsi(c),m=macd(c);
  let buy=0,sell=0;
  if(e9.at(-1)>e21.at(-1))buy++;else sell++;
  if(e21.at(-1)>e50.at(-1))buy++;else sell++;
  if(r>52)buy++;else if(r<48)sell++;
  if(m.line>m.signal)buy++;else sell++;
- if(close.at(-1)>e21.at(-1))buy++;else sell++;
- let direction="WAIT";
- if(buy>=4&&buy-sell>=2)direction="BUY";
- if(sell>=4&&sell-buy>=2)direction="SELL";
+ if(c.at(-1)>e21.at(-1))buy++;else sell++;
+ let sig="WAIT";
+ if(buy>=4&&buy-sell>=2)sig="BUY";
+ if(sell>=4&&sell-buy>=2)sig="SELL";
  return {buy,sell,rsi:r,ema9:e9,ema21:e21,ema50:e50,
-  macd:m,atr:atr(data),direction};
+  atr:atr(d),macd:m,direction:sig};
 }
 
-/* Chart */
+/* Chart setup */
 function makeChart(){
  const el=$("chart");
  chart=LightweightCharts.createChart(el,{
   width:el.clientWidth,height:el.clientHeight,
   layout:{background:{color:"#101f35"},textColor:"#b8cce5"},
   grid:{vertLines:{color:"#1b304b"},horzLines:{color:"#1b304b"}},
-  rightPriceScale:{borderColor:"#29415f"},
+  rightPriceScale:{
+   borderColor:"#29415f",
+   autoScale:true,
+   scaleMargins:{top:.12,bottom:.12}
+  },
   timeScale:{timeVisible:true,borderColor:"#29415f",barSpacing},
   crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
  });
@@ -257,26 +260,18 @@ function makeChart(){
  });
  ema9Series=chart.addLineSeries({color:"#00d9ff",lineWidth:2});
  ema21Series=chart.addLineSeries({color:"#ffbd4a",lineWidth:2});
- window.addEventListener("resize",()=>chart.applyOptions({width:el.clientWidth}));
+ window.addEventListener("resize",()=>{
+  chart.applyOptions({width:el.clientWidth});
+ });
 }
 function drawChart(){
  if(!candles.length)return;
  candleSeries.setData(candles.map(c=>({
   time:c.time,open:c.open,high:c.high,low:c.low,close:c.close
  })));
- const close=candles.map(c=>c.close);
- const e9=ema(close,9),e21=ema(close,21);
- ema9Series.setData(candles.map((c,i)=>({time:c.time,value:e9[i]})));
- ema21Series.setData(candles.map((c,i)=>({time:c.time,value:e21[i]})));
-}
-function updateMain(){
- if(candles.length<60)return;
- const a=analyze(candles);
- setDirection("mainSignal",a.direction);
- setText("buyScore",a.buy+"/5");
- setText("sellScore",a.sell+"/5");
- setText("confidence",Math.round(Math.max(a.buy,a.sell)/5*100)+"%");
- setText("trend",a.ema9.at(-1)>a.ema21.at(-1)?"BULLISH":"BEARISH");
+ const c=candles.map(x=>x.close),a=ema(c,9),b=ema(c,21);
+ ema9Series.setData(candles.map((x,i)=>({time:x.time,value:a[i]})));
+ ema21Series.setData(candles.map((x,i)=>({time:x.time,value:b[i]})));
 }
 async function loadChart(){
  try{
@@ -284,24 +279,28 @@ async function loadChart(){
   drawChart();
   chart.timeScale().fitContent();
   updateMain();
-  setText("connection","Market data: Connected");
-  setText("chartLabel","BTCUSDT · "+tf);
- }catch(e){
-  setText("connection","Chart data error: "+e.message);
- }
+  text("connection","Market data: Connected");
+  text("chartLabel","BTCUSDT · "+tf);
+ }catch(e){text("connection","Chart error: "+e.message)}
+}
+function updateMain(){
+ if(candles.length<60)return;
+ const a=analyze(candles);
+ direction("mainSignal",a.direction);
+ text("buyScore",a.buy+"/5");
+ text("sellScore",a.sell+"/5");
+ text("confidence",Math.round(Math.max(a.buy,a.sell)*20)+"%");
+ text("trend",a.ema9.at(-1)>a.ema21.at(-1)?"BULLISH":"BEARISH");
 }
 function updatePrice(p){
- currentPrice=p;
- setText("price","$"+fmt(p));
- setText("change","24H Change: "+(change24>=0?"+":"")+change24.toFixed(2)+"%");
- setText("updated","Last update: "+new Date().toLocaleTimeString());
+ currentPrice=p;text("price","$"+fmt(p));
+ text("change","24H Change: "+(change24>=0?"+":"")+change24.toFixed(2)+"%");
+ text("updated","Last update: "+new Date().toLocaleTimeString());
 }
-
-/* Live trade stream */
 function connectWS(){
  if(socket)try{socket.close()}catch(e){}
  socket=new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@trade");
- socket.onopen=()=>setText("connection","WebSocket: Connected");
+ socket.onopen=()=>text("connection","WebSocket: Connected");
  socket.onmessage=e=>{
   const d=JSON.parse(e.data);
   if(d.p)updatePrice(+d.p);
@@ -311,25 +310,24 @@ function connectWS(){
    candleSeries.update({time:c.time,open:c.open,high:c.high,low:c.low,close:c.close});
   }
  };
- socket.onerror=()=>setText("connection","WebSocket connection issue");
  socket.onclose=()=>{
-  setText("connection","WebSocket reconnecting...");
+  text("connection","WebSocket reconnecting...");
   clearTimeout(reconnectTimer);
   reconnectTimer=setTimeout(connectWS,4000);
  };
+ socket.onerror=()=>text("connection","WebSocket connection issue");
 }
-async function changeTF(next,button){
+async function changeTF(next,btn){
  tf=next;
  document.querySelectorAll(".controls button").forEach(b=>b.classList.remove("active"));
- if(button)button.classList.add("active");
- setText("chartLabel","BTCUSDT · "+tf);
+ if(btn)btn.classList.add("active");
  await loadChart();
 }
 function zoomIn(){barSpacing=Math.min(30,barSpacing+2);chart.applyOptions({timeScale:{barSpacing}})}
 function zoomOut(){barSpacing=Math.max(3,barSpacing-2);chart.applyOptions({timeScale:{barSpacing}})}
 function fitChart(){chart.timeScale().fitContent()}
 
-/* Entry / target / stop lines */
+/* Clear and draw four visible chart price lines */
 function clearTradeLines(){
  priceLines.forEach(line=>{
   try{candleSeries.removePriceLine(line)}catch(e){}
@@ -338,35 +336,45 @@ function clearTradeLines(){
 }
 function drawTradeLevels(entry,t1,t2,sl){
  clearTradeLines();
- const add=(price,title,color)=>{
-  priceLines.push(candleSeries.createPriceLine({
-   price,title,color,lineWidth:2,
-   lineStyle:LightweightCharts.LineStyle.Dashed,
-   axisLabelVisible:true
-  }));
- };
- add(entry,"ENTRY","#00d9ff");
- add(t1,"TARGET 1","#16c784");
- add(t2,"TARGET 2","#00a86b");
- add(sl,"STOP LOSS","#ea3943");
+ const levels=[
+  {price:entry,title:"ENTRY",color:"#00d9ff"},
+  {price:t1,title:"TARGET 1",color:"#16c784"},
+  {price:t2,title:"TARGET 2",color:"#00a86b"},
+  {price:sl,title:"STOP LOSS",color:"#ff334f"}
+ ];
+ levels.forEach(x=>{
+  const line=candleSeries.createPriceLine({
+   price:x.price,title:x.title,color:x.color,
+   lineWidth:3,lineStyle:LightweightCharts.LineStyle.Solid,
+   axisLabelVisible:true,axisLabelColor:x.color,
+   axisLabelTextColor:"#ffffff"
+  });
+  priceLines.push(line);
+ });
+ chart.priceScale("right").applyOptions({
+  autoScale:true,scaleMargins:{top:.12,bottom:.12}
+ });
+ chart.timeScale().scrollToRealTime();
+ setTimeout(()=>{
+  chart.priceScale("right").applyOptions({autoScale:true});
+ },300);
 }
 function clearScanner(){
  ["entryTime","entryPrice","exitTime","duration","target1","target2",
   "stopLoss","riskReward","levelEntry","levelT1","levelT2","levelSL"]
- .forEach(id=>setText(id,"--"));
- setText("scanReason","");
+ .forEach(id=>text(id,"--"));
+ text("scanReason","");
  clearTradeLines();
 }
 
-/* AUTO TRADE SCANNER */
+/* Scanner */
 async function runScanner(){
  const btn=$("scanBtn");
- btn.disabled=true;
- btn.textContent="SCANNING MARKET...";
+ btn.disabled=true;btn.textContent="SCANNING MARKET...";
  clearScanner();
- setDirection("scanSignal","WAIT");
- setText("scanConfidence","--");
- setText("scanStatus","Connecting to Binance market data...");
+ direction("scanSignal","WAIT");
+ text("scanConfidence","--");
+ text("scanStatus","Downloading 1m, 5m and 15m data...");
 
  try{
   const timeout=new Promise((_,reject)=>
@@ -374,23 +382,17 @@ async function runScanner(){
   );
   const scan=async()=>{
    const [d1,d5,d15]=await Promise.all([
-    getKlines("1m",250),
-    getKlines("5m",250),
-    getKlines("15m",250)
+    getKlines("1m",250),getKlines("5m",250),getKlines("15m",250)
    ]);
    const a1=analyze(d1),a5=analyze(d5),a15=analyze(d15);
 
-   setDirection("tf1",a1.direction);
-   setText("rsi1",a1.rsi.toFixed(1));
-   setText("trend1",a1.ema9.at(-1)>a1.ema21.at(-1)?"UP":"DOWN");
-
-   setDirection("tf5",a5.direction);
-   setText("rsi5",a5.rsi.toFixed(1));
-   setText("trend5",a5.ema9.at(-1)>a5.ema21.at(-1)?"UP":"DOWN");
-
-   setDirection("tf15",a15.direction);
-   setText("rsi15",a15.rsi.toFixed(1));
-   setText("trend15",a15.ema9.at(-1)>a15.ema21.at(-1)?"UP":"DOWN");
+   [ ["tf1","rsi1","trend1",a1],
+     ["tf5","rsi5","trend5",a5],
+     ["tf15","rsi15","trend15",a15] ].forEach(([sid,rid,tid,a])=>{
+      direction(sid,a.direction);
+      text(rid,a.rsi.toFixed(1));
+      text(tid,a.ema9.at(-1)>a.ema21.at(-1)?"UP":"DOWN");
+   });
 
    const buys=[a1,a5,a15].filter(x=>x.direction==="BUY").length;
    const sells=[a1,a5,a15].filter(x=>x.direction==="SELL").length;
@@ -398,74 +400,66 @@ async function runScanner(){
    if(buys>=2&&a5.direction==="BUY")decision="BUY";
    if(sells>=2&&a5.direction==="SELL")decision="SELL";
 
-   setDirection("scanSignal",decision);
-   setText("scanConfidence",Math.round(Math.max(buys,sells)/3*100)+"%");
-   setText("scanStatus","Scan completed · "+new Date().toLocaleTimeString());
+   direction("scanSignal",decision);
+   text("scanConfidence",Math.round(Math.max(buys,sells)/3*100)+"%");
+   text("scanStatus","Scan completed · "+new Date().toLocaleTimeString());
 
    if(decision==="WAIT"){
-    setText("scanReason",
+    text("scanReason",
      "1m: "+a1.direction+" | 5m: "+a5.direction+
      " | 15m: "+a15.direction+
-     ". पर्याप्त पुष्टि नहीं मिली। अभी Entry नहीं।"
+     ". पर्याप्त पुष्टि नहीं मिली। अभी कोई नया ट्रेड लेवल नहीं।"
     );
     return;
    }
 
-   /* Last fully closed 5-minute candle */
-   const lastClosed=d5[d5.length-2];
-   const entry=lastClosed.close;
-   const entryTimeMs=lastClosed.openTime+300000;
+   const last=d5[d5.length-2];
+   const entry=last.close;
+   const entryTime=last.openTime+300000;
    const risk=Math.max(a5.atr*1.2,entry*.001);
    const sl=decision==="BUY"?entry-risk:entry+risk;
    const t1=decision==="BUY"?entry+risk*1.5:entry-risk*1.5;
    const t2=decision==="BUY"?entry+risk*2.2:entry-risk*2.2;
-   const exitMs=entryTimeMs+900000;
+   const exitTime=entryTime+900000;
 
-   setText("entryTime",istTime(entryTimeMs));
-   setText("entryPrice","$"+fmt(entry));
-   setText("exitTime",istTime(exitMs));
-   setText("duration","Approx. 15 minutes");
-   setText("target1","$"+fmt(t1));
-   setText("target2","$"+fmt(t2));
-   setText("stopLoss","$"+fmt(sl));
-   setText("riskReward","1 : 1.5 / 2.2");
+   text("entryTime",ist(entryTime));
+   text("entryPrice","$"+fmt(entry));
+   text("exitTime",ist(exitTime));
+   text("duration","Approx. 15 minutes");
+   text("target1","$"+fmt(t1));
+   text("target2","$"+fmt(t2));
+   text("stopLoss","$"+fmt(sl));
+   text("riskReward","1 : 1.5 / 2.2");
 
-   setText("levelEntry","$"+fmt(entry));
-   setText("levelT1","$"+fmt(t1));
-   setText("levelT2","$"+fmt(t2));
-   setText("levelSL","$"+fmt(sl));
+   text("levelEntry","$"+fmt(entry));
+   text("levelT1","$"+fmt(t1));
+   text("levelT2","$"+fmt(t2));
+   text("levelSL","$"+fmt(sl));
+
    drawTradeLevels(entry,t1,t2,sl);
-
-   setText("scanReason",
+   text("scanReason",
     "1m: "+a1.direction+" | 5m: "+a5.direction+
     " | 15m: "+a15.direction+
-    ". Entry reference is previous closed 5m candle. Actual execution price may differ."
+    ". चार्ट पर Entry, Target 1, Target 2 और Stop Loss की लाइनें दिखाई गई हैं।"
    );
   };
   await Promise.race([scan(),timeout]);
  }catch(e){
-  setDirection("scanSignal","WAIT");
-  setText("scanStatus","Scan failed: "+e.message);
-  setText("scanReason","Internet/API समस्या हो सकती है। दोबारा प्रयास करें।");
+  direction("scanSignal","WAIT");
+  text("scanStatus","Scan failed: "+e.message);
+  text("scanReason","Internet/API समस्या। दोबारा Scan करें।");
  }finally{
   btn.disabled=false;
   btn.textContent="⚡ SCAN MARKET NOW";
  }
 }
 
-/* Startup */
 async function start(){
  makeChart();
  await Promise.allSettled([loadChart(),get24h()]);
  connectWS();
-
- setInterval(()=>{
-  get24h().catch(()=>{});
- },15000);
-
- setInterval(()=>{
-  loadChart();
- },30000);
+ setInterval(()=>get24h().catch(()=>{}),15000);
+ setInterval(()=>loadChart(),30000);
 }
 start();
 </script>
